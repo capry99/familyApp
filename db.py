@@ -52,6 +52,14 @@ def crear_tablas():
 
     # ── Usuarios ──────────────────────────────────────────────────────────────
     cursor.execute('''
+        CREATE TABLE IF NOT EXISTS familias (
+            id   INTEGER PRIMARY KEY AUTOINCREMENT,
+            nombre TEXT NOT NULL UNIQUE,
+            creado TEXT DEFAULT (datetime('now'))
+        )
+    ''')
+
+    cursor.execute('''
         CREATE TABLE IF NOT EXISTS usuarios (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             nombre TEXT NOT NULL UNIQUE,

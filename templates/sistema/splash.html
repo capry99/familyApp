@@ -4,48 +4,71 @@
   <meta charset="UTF-8">
   <title>Bienvenido — FamilyApp</title>
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/estilos.css') }}">
+  <style>
+    body {
+      min-height:100vh;display:flex;align-items:center;justify-content:center;
+      background:linear-gradient(135deg,#f0fdfa 0%,#e6f5f0 50%,#fef9f0 100%);
+      font-family:'DM Sans',sans-serif;padding:24px;
+    }
+    .splash-wrap { text-align:center;max-width:440px;width:100%; }
+    .logo-box {
+      width:80px;height:80px;border-radius:22px;
+      background:linear-gradient(135deg,#0d9488,#2dd4bf);
+      display:flex;align-items:center;justify-content:center;
+      margin:0 auto 20px;box-shadow:0 6px 24px rgba(13,148,136,.3);
+    }
+    h1 { font-size:2rem;font-weight:700;margin:0 0 8px;color:#1a2e2b; }
+    h1 em { color:#0d9488;font-style:normal; }
+    .sub { color:#5f7470;font-size:.95rem;margin-bottom:36px;line-height:1.5; }
+    .option-card {
+      background:#fff;border-radius:16px;padding:22px 24px;margin-bottom:14px;
+      border:1.5px solid #e2e8e6;box-shadow:0 2px 12px rgba(0,0,0,.06);
+      text-align:left;cursor:pointer;transition:.2s;text-decoration:none;display:block;
+    }
+    .option-card:hover { border-color:#0d9488;box-shadow:0 4px 20px rgba(13,148,136,.15);transform:translateY(-2px); }
+    .option-icon { font-size:1.8rem;margin-bottom:8px;display:block; }
+    .option-title { font-size:1rem;font-weight:700;color:#1a2e2b;margin:0 0 3px; }
+    .option-desc  { font-size:.82rem;color:#5f7470;margin:0; }
+    .option-arrow { float:right;color:#0d9488;font-size:1.1rem;margin-top:-2px; }
+    .divider { color:#94a3a0;font-size:.8rem;margin:4px 0 4px;text-align:center; }
+  </style>
 </head>
-<body style="display:flex;align-items:center;justify-content:center;min-height:100vh;background:linear-gradient(135deg,#faf7f2 0%,#e8f2ec 100%);font-family:'DM Sans',sans-serif;">
+<body>
+<div class="splash-wrap">
+  <div class="logo-box">
+    <svg width="38" height="38" viewBox="0 0 24 24" fill="none">
+      <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"
+        fill="rgba(255,255,255,.2)" stroke="white" stroke-width="1.5"/>
+      <circle cx="9" cy="9" r="1.4" fill="white"/>
+      <circle cx="15" cy="9" r="1.4" fill="white"/>
+      <path d="M10 13.5c1.2 1 2.8 1 4 0" stroke="white" stroke-width="1.5" stroke-linecap="round"/>
+    </svg>
+  </div>
 
-<div style="text-align:center;max-width:480px;padding:24px;">
-  <img src="{{ url_for('static', filename='img/logo.jpg') }}" alt="FamilyApp" style="width:80px;border-radius:18px;box-shadow:0 4px 24px rgba(0,0,0,.12);margin-bottom:20px;">
-  <h1 style="font-family:'Playfair Display',serif;font-size:2rem;margin-bottom:8px;">Bienvenido a <em style="color:var(--green);font-style:normal;">FamilyApp</em></h1>
-  <p style="color:var(--gray);margin-bottom:28px;">Para comenzar, creá el primer usuario administrador de la familia.</p>
+  <h1>Family<em>App</em></h1>
+  <p class="sub">Organizá tu hogar en familia.<br>¿Qué querés hacer?</p>
 
-  <div class="form-panel" style="text-align:left;margin:0 auto;">
-    <form method="POST" action="/usuarios/crear">
-      <div class="form-group">
-        <label class="form-label">Nombre</label>
-        <input type="text" name="nombre" class="form-control" required autofocus placeholder="Tu nombre">
-      </div>
-      <div class="form-group">
-        <label class="form-label">Contraseña</label>
-        <input type="password" name="clave" class="form-control" required minlength="4">
-      </div>
-      <div class="form-row">
-        <div class="form-group">
-          <label class="form-label">Fecha de nacimiento</label>
-          <input type="date" name="nacimiento" class="form-control" required>
-        </div>
-        <div class="form-group">
-          <label class="form-label">Parentesco</label>
-          <select name="parentesco" class="form-control" required>
-            <option value="">—</option>
-            <option>Padre</option>
-            <option>Madre</option>
-            <option>Otro</option>
-          </select>
-        </div>
-      </div>
-      <button type="submit" class="btn btn-primary" style="width:100%;justify-content:center;padding:11px;">
-        Crear administrador →
-      </button>
-    </form>
+  <a href="/login" class="option-card">
+    <span class="option-icon">🔑</span>
+    <span class="option-arrow">→</span>
+    <div class="option-title">Ya tengo cuenta</div>
+    <p class="option-desc">Iniciá sesión con tu nombre de familia y usuario.</p>
+  </a>
+
+  <div class="divider">— o —</div>
+
+  <a href="/registro" class="option-card">
+    <span class="option-icon">🏠</span>
+    <span class="option-arrow">→</span>
+    <div class="option-title">Primera vez — Crear mi familia</div>
+    <p class="option-desc">Registrá tu hogar y empezá a organizar todo desde cero.</p>
+  </a>
+
+  <div style="margin-top:28px;font-size:.72rem;color:#94a3a0;">
+    FamilyApp © 2026 — Hecho con ❤️ para organizar el hogar
   </div>
 </div>
-
 </body>
 </html>

@@ -177,37 +177,8 @@ def editar_usuario(id):
 # ➕ Crear primer administrador
 @usuarios_bp.route('/crear', methods=['GET', 'POST'])
 def crear_usuario_inicial():
-    conn = conectar()
-    cursor = conn.cursor()
-    cursor.execute('SELECT COUNT(*) FROM usuarios')
-    hay_usuarios = cursor.fetchone()[0] > 0
-    conn.close()
-    if hay_usuarios:
-        return redirect('/login')
-    if request.method == 'POST':
-        datos = request.form
-        nombre     = datos['nombre'].strip()
-        clave      = datos.get('clave', '')
-        nacimiento = datos['nacimiento']
-        parentesco = datos['parentesco']  # 'individual', 'padre', 'madre', etc.
-        edad       = calcular_edad(nacimiento)
-        conn = conectar()
-        cursor = conn.cursor()
-        cursor.execute('SELECT COUNT(*) FROM usuarios WHERE nombre=?', (nombre,))
-        if cursor.fetchone()[0] > 0:
-            conn.close()
-            flash("⚠️ Nombre ya registrado.")
-            return redirect('/usuarios/crear')
-        clave_hash = generate_password_hash(clave)
-        cursor.execute('''
-            INSERT INTO usuarios (nombre, clave, nacimiento, parentesco, edad, perfil, es_admin, familia_id, activo)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1)
-        ''', (nombre, clave_hash, nacimiento, parentesco, edad, 'todos', 1, 1))
-        conn.commit()
-        conn.close()
-        flash("✅ Administrador creado. Iniciá sesión.")
-        return redirect('/login')
-    return render_template('usuarios/crear_usuario.html')
+    # Redirect to the new multi-family registration flow
+    return redirect('/registro')
 
 
 def _promover_a_padre_si_corresponde(familia_id, parentesco_nuevo):

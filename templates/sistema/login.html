@@ -4,168 +4,89 @@
   <meta charset="UTF-8">
   <title>Ingresar — FamilyApp</title>
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/estilos.css') }}">
   <style>
-    body {
-      min-height: 100vh;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      background: linear-gradient(135deg, #f0fdfa 0%, #e6f5f0 40%, #f8fdf0 100%);
-      font-family: 'Inter', sans-serif;
-      padding: 20px;
-    }
-    .login-wrap {
-      width: 100%;
-      max-width: 420px;
-      display: flex;
-      flex-direction: column;
-      gap: 0;
-    }
-    .login-card {
-      background: #fff;
-      border-radius: 20px;
-      box-shadow: 0 4px 32px rgba(0,0,0,.10), 0 1px 4px rgba(0,0,0,.06);
-      padding: 40px 36px 36px;
-      border: 1px solid #e2e8e6;
-    }
-    .login-header {
-      text-align: center;
-      margin-bottom: 28px;
-    }
-    .login-logo-img {
-      width: 64px; height: 64px;
-      border-radius: 18px;
-      object-fit: cover;
-      box-shadow: 0 2px 12px rgba(13,148,136,.25);
-      margin-bottom: 14px;
-    }
-    .login-logo-icon {
-      width: 64px; height: 64px;
-      border-radius: 18px;
-      background: linear-gradient(135deg, #0d9488, #2dd4bf);
-      display: flex; align-items: center; justify-content: center;
-      margin: 0 auto 14px;
-      box-shadow: 0 4px 16px rgba(13,148,136,.3);
-    }
-    .login-app-name {
-      font-family: 'DM Sans', sans-serif;
-      font-size: 1.7rem;
-      font-weight: 700;
-      letter-spacing: -.5px;
-      color: #1a2e2b;
-    }
-    .login-app-name em { color: #0d9488; font-style: normal; }
-    .login-subtitle {
-      font-size: .88rem;
-      color: #5f7470;
-      margin-top: 4px;
-    }
-    .form-group { margin-bottom: 18px; }
-    .form-label {
-      display: block;
-      font-size: .83rem;
-      font-weight: 600;
-      color: #1a2e2b;
-      margin-bottom: 7px;
-    }
-    .form-control {
-      width: 100%;
-      padding: 11px 14px;
-      border: 1.5px solid #e2e8e6;
-      border-radius: 10px;
-      font-family: 'Inter', sans-serif;
-      font-size: .9rem;
-      background: #f8faf9;
-      color: #1a2e2b;
-      transition: all .2s;
-      outline: none;
-    }
-    .form-control:focus {
-      border-color: #0d9488;
-      background: #fff;
-      box-shadow: 0 0 0 3px rgba(13,148,136,.1);
-    }
-    .btn-login {
-      width: 100%;
-      padding: 12px;
-      background: #0d9488;
-      color: #fff;
-      border: none;
-      border-radius: 10px;
-      font-family: 'DM Sans', sans-serif;
-      font-size: .95rem;
-      font-weight: 700;
-      cursor: pointer;
-      transition: all .2s;
-      margin-top: 4px;
-      display: flex; align-items: center; justify-content: center; gap: 8px;
-    }
-    .btn-login:hover {
-      background: #0f766e;
-      transform: translateY(-1px);
-      box-shadow: 0 4px 16px rgba(13,148,136,.3);
-    }
-    .btn-login:active { transform: translateY(0); }
-    .alert-danger {
-      background: #fde8dc;
-      color: #c4622d;
-      border-left: 4px solid #c4622d;
-      border-radius: 8px;
-      padding: 11px 14px;
-      font-size: .87rem;
-      margin-bottom: 18px;
-    }
-    .login-footer {
-      text-align: center;
-      font-size: .75rem;
-      color: #94a3a0;
-      margin-top: 22px;
-    }
-    .pw-wrap { position: relative; }
-    .pw-toggle {
-      position: absolute; right: 12px; top: 50%;
-      transform: translateY(-50%);
-      background: none; border: none; cursor: pointer;
-      color: #94a3a0; font-size: .85rem; padding: 2px;
-    }
-    @media (max-width: 480px) {
-      .login-card { padding: 28px 20px 24px; border-radius: 16px; }
-      .login-app-name { font-size: 1.4rem; }
-    }
+    body { min-height:100vh;display:flex;align-items:center;justify-content:center;
+           background:linear-gradient(135deg,#f0fdfa 0%,#e6f5f0 40%,#f8fdf0 100%);
+           font-family:'Inter',sans-serif;padding:20px; }
+    .login-wrap { width:100%;max-width:420px; }
+    .login-card { background:#fff;border-radius:20px;box-shadow:0 4px 32px rgba(0,0,0,.10);
+                  padding:40px 36px 36px;border:1px solid #e2e8e6; }
+    .login-header { text-align:center;margin-bottom:28px; }
+    .login-logo-icon { width:60px;height:60px;border-radius:16px;
+                       background:linear-gradient(135deg,#0d9488,#2dd4bf);
+                       display:flex;align-items:center;justify-content:center;
+                       margin:0 auto 14px;box-shadow:0 4px 16px rgba(13,148,136,.3); }
+    .login-app-name { font-family:'DM Sans',sans-serif;font-size:1.6rem;font-weight:700;color:#1a2e2b; }
+    .login-app-name em { color:#0d9488;font-style:normal; }
+    .login-subtitle { font-size:.85rem;color:#5f7470;margin-top:4px; }
+    .form-group { margin-bottom:16px; }
+    .form-label { display:block;font-size:.82rem;font-weight:600;color:#1a2e2b;margin-bottom:6px; }
+    .form-control { width:100%;padding:11px 14px;border:1.5px solid #e2e8e6;border-radius:10px;
+                    font-size:.9rem;background:#f8faf9;color:#1a2e2b;transition:.2s;outline:none; }
+    .form-control:focus { border-color:#0d9488;background:#fff;box-shadow:0 0 0 3px rgba(13,148,136,.1); }
+    .btn-login { width:100%;padding:12px;background:#0d9488;color:#fff;border:none;border-radius:10px;
+                 font-family:'DM Sans',sans-serif;font-size:.95rem;font-weight:700;cursor:pointer;
+                 transition:.2s;margin-top:4px;display:flex;align-items:center;justify-content:center;gap:8px; }
+    .btn-login:hover { background:#0f766e;transform:translateY(-1px);box-shadow:0 4px 16px rgba(13,148,136,.3); }
+    .alert-danger { background:#fde8dc;color:#c4622d;border-left:4px solid #c4622d;border-radius:8px;
+                    padding:11px 14px;font-size:.87rem;margin-bottom:18px; }
+    .pw-wrap { position:relative; }
+    .pw-toggle { position:absolute;right:12px;top:50%;transform:translateY(-50%);
+                 background:none;border:none;cursor:pointer;color:#94a3a0;font-size:.85rem; }
+    .separator { text-align:center;color:#94a3a0;font-size:.8rem;margin:20px 0 16px;
+                 display:flex;align-items:center;gap:10px; }
+    .separator::before,.separator::after { content:'';flex:1;height:1px;background:#e2e8e6; }
+    .btn-secondary { width:100%;padding:11px;background:transparent;color:#0d9488;
+                     border:1.5px solid #0d9488;border-radius:10px;font-family:'DM Sans',sans-serif;
+                     font-size:.9rem;font-weight:600;cursor:pointer;transition:.2s;text-decoration:none;
+                     display:block;text-align:center; }
+    .btn-secondary:hover { background:#f0fdfa; }
+    .familia-badge { background:#f0fdfa;border:1.5px solid #99f6e4;border-radius:10px;
+                     padding:10px 14px;margin-bottom:16px;font-size:.82rem;color:#0d9488;
+                     display:flex;align-items:center;gap:8px; }
   </style>
 </head>
 <body>
-
 <div class="login-wrap">
   <div class="login-card">
     <div class="login-header">
-      {% if True %}
       <div class="login-logo-icon">
-        <svg width="32" height="32" viewBox="0 0 24 24" fill="none">
+        <svg width="30" height="30" viewBox="0 0 24 24" fill="none">
           <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"
             fill="rgba(255,255,255,.25)" stroke="white" stroke-width="1.5"/>
-          <circle cx="9" cy="9" r="1.4" fill="white"/>
-          <circle cx="15" cy="9" r="1.4" fill="white"/>
-          <path d="M10 13.5c1.2 1 2.8 1 4 0" stroke="white" stroke-width="1.5" stroke-linecap="round"/>
         </svg>
       </div>
-      {% endif %}
       <div class="login-app-name">Family<em>App</em></div>
-      <div class="login-subtitle">Iniciá sesión para continuar</div>
+      <div class="login-subtitle">Ingresá a tu familia</div>
     </div>
 
     {% if error %}
     <div class="alert-danger">{{ error }}</div>
     {% endif %}
 
+    {% with messages = get_flashed_messages() %}
+      {% if messages %}
+      <div style="background:#d1fae5;color:#065f46;border-left:4px solid #10b981;border-radius:8px;
+                  padding:11px 14px;font-size:.87rem;margin-bottom:18px;">
+        {{ messages[0] }}
+      </div>
+      {% endif %}
+    {% endwith %}
+
     <form method="POST" action="/login" autocomplete="on">
       <div class="form-group">
-        <label class="form-label" for="nombre">👤 Nombre de usuario</label>
+        <label class="form-label" for="familia_nombre">🏠 Nombre de la familia</label>
+        <input type="text" name="familia_nombre" id="familia_nombre" class="form-control"
+               value="{{ familia_nombre or '' }}"
+               autocomplete="organization" required autofocus placeholder="Ej: Familia García">
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="nombre">👤 Tu nombre de usuario</label>
         <input type="text" name="nombre" id="nombre" class="form-control"
-               autocomplete="username" required autofocus placeholder="Tu nombre">
+               value="{{ nombre or '' }}"
+               autocomplete="username" required placeholder="Tu nombre">
       </div>
       <div class="form-group">
         <label class="form-label" for="clave">🔒 Contraseña</label>
@@ -173,7 +94,7 @@
           <input type="password" name="clave" id="clave" class="form-control"
                  autocomplete="current-password" required placeholder="••••••••"
                  style="padding-right:40px;">
-          <button type="button" class="pw-toggle" onclick="togglePw()" id="pw-btn" title="Mostrar/ocultar">👁</button>
+          <button type="button" class="pw-toggle" onclick="togglePw()">👁</button>
         </div>
       </div>
       <button type="submit" class="btn-login">
@@ -183,19 +104,19 @@
         </svg>
       </button>
     </form>
+
+    <div class="separator">¿Todavía no tenés familia?</div>
+    <a href="/registro" class="btn-secondary">🏠 Crear mi familia</a>
   </div>
 
-  <div class="login-footer">
+  <div style="text-align:center;font-size:.72rem;color:#94a3a0;margin-top:18px;">
     FamilyApp © 2026 — Hecho con ❤️ para organizar el hogar
   </div>
 </div>
-
 <script>
 function togglePw() {
   var i = document.getElementById('clave');
-  var b = document.getElementById('pw-btn');
-  if (i.type === 'password') { i.type = 'text'; b.textContent = '🙈'; }
-  else { i.type = 'password'; b.textContent = '👁'; }
+  i.type = i.type === 'password' ? 'text' : 'password';
 }
 </script>
 </body>

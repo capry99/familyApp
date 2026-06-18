@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Crear familia — FamilyApp</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/estilos.css') }}">
+  <style>
+    body { min-height:100vh;display:flex;align-items:center;justify-content:center;
+           background:linear-gradient(135deg,#f0fdfa 0%,#e6f5f0 40%,#fef9f0 100%);
+           font-family:'Inter',sans-serif;padding:20px; }
+    .wrap { width:100%;max-width:460px; }
+    .card { background:#fff;border-radius:20px;box-shadow:0 4px 32px rgba(0,0,0,.10);
+            padding:36px 32px 32px;border:1px solid #e2e8e6; }
+    .header { text-align:center;margin-bottom:28px; }
+    .logo { width:60px;height:60px;border-radius:16px;background:linear-gradient(135deg,#0d9488,#2dd4bf);
+            display:flex;align-items:center;justify-content:center;margin:0 auto 14px;
+            box-shadow:0 4px 16px rgba(13,148,136,.3); }
+    h2 { font-family:'DM Sans',sans-serif;font-size:1.5rem;font-weight:700;color:#1a2e2b;margin:0 0 4px; }
+    .sub { font-size:.85rem;color:#5f7470;margin:0; }
+    .section-label { font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.6px;
+                     color:#94a3a0;margin:20px 0 12px;display:flex;align-items:center;gap:8px; }
+    .section-label::after { content:'';flex:1;height:1px;background:#e2e8e6; }
+    .form-group { margin-bottom:14px; }
+    .form-label { display:block;font-size:.82rem;font-weight:600;color:#1a2e2b;margin-bottom:6px; }
+    .form-control { width:100%;padding:11px 14px;border:1.5px solid #e2e8e6;border-radius:10px;
+                    font-size:.9rem;background:#f8faf9;color:#1a2e2b;transition:.2s;outline:none; }
+    .form-control:focus { border-color:#0d9488;background:#fff;box-shadow:0 0 0 3px rgba(13,148,136,.1); }
+    .grid2 { display:grid;grid-template-columns:1fr 1fr;gap:12px; }
+    .alert-danger { background:#fde8dc;color:#c4622d;border-left:4px solid #c4622d;border-radius:8px;
+                    padding:11px 14px;font-size:.87rem;margin-bottom:18px; }
+    .btn-primary { width:100%;padding:13px;background:#0d9488;color:#fff;border:none;border-radius:10px;
+                   font-family:'DM Sans',sans-serif;font-size:.95rem;font-weight:700;cursor:pointer;
+                   transition:.2s;margin-top:8px;display:flex;align-items:center;justify-content:center;gap:8px; }
+    .btn-primary:hover { background:#0f766e;transform:translateY(-1px);box-shadow:0 4px 16px rgba(13,148,136,.3); }
+    .pw-wrap { position:relative; }
+    .pw-toggle { position:absolute;right:12px;top:50%;transform:translateY(-50%);
+                 background:none;border:none;cursor:pointer;color:#94a3a0; }
+    .info-box { background:#f0fdfa;border:1px solid #99f6e4;border-radius:10px;padding:12px 14px;
+                font-size:.8rem;color:#0d9488;margin-bottom:16px;line-height:1.5; }
+    a.back { display:block;text-align:center;font-size:.82rem;color:#5f7470;margin-top:16px;
+             text-decoration:none; }
+    a.back:hover { color:#0d9488; }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <div class="card">
+    <div class="header">
+      <div class="logo">
+        <svg width="30" height="30" viewBox="0 0 24 24" fill="none">
+          <path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z" stroke="white" stroke-width="1.8" fill="rgba(255,255,255,.2)"/>
+          <path d="M9 22V12h6v10" stroke="white" stroke-width="1.8"/>
+        </svg>
+      </div>
+      <h2>Crear mi familia</h2>
+      <p class="sub">Un paso y ya podés empezar</p>
+    </div>
+
+    {% if error %}
+    <div class="alert-danger">{{ error }}</div>
+    {% endif %}
+
+    <div class="info-box">
+      🏠 El <strong>nombre de la familia</strong> es como tu "espacio" en la app — el que
+      usarán todos los integrantes para entrar. Elegí algo fácil de recordar, como
+      "Familia García" o "Casa Rodríguez".
+    </div>
+
+    <form method="POST" action="/registro" autocomplete="off">
+
+      <div class="section-label">Tu familia</div>
+      <div class="form-group">
+        <label class="form-label">🏠 Nombre de la familia</label>
+        <input type="text" name="familia_nombre" class="form-control"
+               value="{{ familia_nombre or '' }}"
+               required autofocus placeholder="Ej: Familia García, Casa Rodríguez...">
+      </div>
+
+      <div class="section-label">Primer administrador</div>
+      <div class="form-group">
+        <label class="form-label">👤 Tu nombre</label>
+        <input type="text" name="nombre" class="form-control"
+               value="{{ nombre or '' }}"
+               required placeholder="Ej: Gabriel">
+      </div>
+      <div class="grid2">
+        <div class="form-group">
+          <label class="form-label">📅 Fecha de nacimiento</label>
+          <input type="date" name="nacimiento" class="form-control" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label">👨‍👩 Parentesco</label>
+          <select name="parentesco" class="form-control" required>
+            <option value="Padre">Padre</option>
+            <option value="Madre">Madre</option>
+            <option value="Tutor">Tutor</option>
+            <option value="Otro">Otro</option>
+          </select>
+        </div>
+      </div>
+      <div class="grid2">
+        <div class="form-group">
+          <label class="form-label">🔒 Contraseña</label>
+          <div class="pw-wrap">
+            <input type="password" name="clave" id="clave" class="form-control"
+                   required minlength="4" placeholder="Mínimo 4 caracteres" style="padding-right:38px;">
+            <button type="button" class="pw-toggle" onclick="togglePw('clave','btn1')">👁</button>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">🔒 Repetir contraseña</label>
+          <div class="pw-wrap">
+            <input type="password" name="clave2" id="clave2" class="form-control"
+                   required minlength="4" placeholder="Igual que arriba" style="padding-right:38px;">
+            <button type="button" class="pw-toggle" onclick="togglePw('clave2','btn2')">👁</button>
+          </div>
+        </div>
+      </div>
+
+      <button type="submit" class="btn-primary">
+        🏠 Crear mi familia y entrar
+      </button>
+    </form>
+
+    <a href="/" class="back">← Volver al inicio</a>
+  </div>
+</div>
+<script>
+function togglePw(id) {
+  var i = document.getElementById(id);
+  i.type = i.type === 'password' ? 'text' : 'password';
+}
+</script>
+</body>
+</html>

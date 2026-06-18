@@ -29,35 +29,48 @@ def get_columnas(tabla):
 
 @sistema_bp.route('/')
 def splash():
-    conn   = conectar()
-    cursor = conn.cursor()
-    cursor.execute('SELECT COUNT(*) FROM usuarios')
-    cantidad = cursor.fetchone()[0]
-    conn.close()
-    if cantidad == 0:
-        return render_template('splash.html', sin_usuarios=True)
-    return redirect('/login')
+    # Si ya está logueado, ir directo al home
+    if session.get('usuario_logueado'):
+        return redirect('/usuarios')
+    return render_template('splash.html')
 
 
 @sistema_bp.route('/login', methods=['GET', 'POST'])
 def login():
     if request.method == 'POST':
-        nombre = request.form.get('nombre', '').strip()
-        clave  = request.form.get('clave', '')
-        if not nombre or not clave:
+        familia_nombre = request.form.get('familia_nombre', '').strip()
+        nombre         = request.form.get('nombre', '').strip()
+        clave          = request.form.get('clave', '')
+
+        if not familia_nombre or not nombre or not clave:
             return render_template('login.html', error="⚠️ Completá todos los campos")
 
         conn   = conectar()
         cursor = conn.cursor()
+
+        # Buscar la familia por nombre
+        cursor.execute("SELECT id FROM familias WHERE nombre=?", (familia_nombre,))
+        familia = cursor.fetchone()
+        if not familia:
+            conn.close()
+            return render_template('login.html',
+                error="❌ No existe una familia con ese nombre",
+                familia_nombre=familia_nombre, nombre=nombre)
+
+        familia_id = familia['id']
+
+        # Buscar el usuario dentro de esa familia
         cursor.execute("""
             SELECT nombre, clave, es_admin, perfil, parentesco, nacimiento, familia_id, id
-            FROM usuarios WHERE nombre=? AND activo=1
-        """, (nombre,))
+            FROM usuarios WHERE nombre=? AND familia_id=? AND activo=1
+        """, (nombre, familia_id))
         datos = cursor.fetchone()
         conn.close()
 
         if datos is None:
-            return render_template('login.html', error="❌ Usuario o clave incorrecta")
+            return render_template('login.html',
+                error="❌ Usuario o clave incorrecta",
+                familia_nombre=familia_nombre, nombre=nombre)
 
         clave_bd    = datos['clave'] or ''
         autenticado = False
@@ -70,16 +83,83 @@ def login():
         if autenticado:
             edad = calcular_edad(datos['nacimiento'])
             session['usuario_logueado'] = {
-                "id": datos['id'], "nombre": datos['nombre'],
-                "es_admin": datos['es_admin'],
-                "perfil": datos['perfil'] if datos['perfil'] else 'tareas,calendario,compras',
+                "id":         datos['id'],
+                "nombre":     datos['nombre'],
+                "es_admin":   datos['es_admin'],
+                "perfil":     datos['perfil'] if datos['perfil'] else 'tareas,calendario,compras',
                 "parentesco": datos['parentesco'],
-                "edad": edad, "familia_id": datos['familia_id']
+                "edad":       edad,
+                "familia_id": datos['familia_id']
             }
             return redirect('/usuarios')
-        return render_template('login.html', error="❌ Usuario o clave incorrecta")
+
+        return render_template('login.html',
+            error="❌ Usuario o clave incorrecta",
+            familia_nombre=familia_nombre, nombre=nombre)
 
     return render_template('login.html')
+
+
+@sistema_bp.route('/registro', methods=['GET', 'POST'])
+def registro():
+    """Crea una nueva familia y su primer usuario administrador."""
+    if session.get('usuario_logueado'):
+        return redirect('/usuarios')
+
+    if request.method == 'POST':
+        from werkzeug.security import generate_password_hash
+        familia_nombre = request.form.get('familia_nombre', '').strip()
+        nombre         = request.form.get('nombre', '').strip()
+        clave          = request.form.get('clave', '')
+        clave2         = request.form.get('clave2', '')
+        nacimiento     = request.form.get('nacimiento', '')
+        parentesco     = request.form.get('parentesco', 'Padre')
+
+        if not familia_nombre or not nombre or not clave or not nacimiento:
+            return render_template('registro.html',
+                error="⚠️ Completá todos los campos",
+                familia_nombre=familia_nombre, nombre=nombre)
+
+        if clave != clave2:
+            return render_template('registro.html',
+                error="❌ Las contraseñas no coinciden",
+                familia_nombre=familia_nombre, nombre=nombre)
+
+        if len(clave) < 4:
+            return render_template('registro.html',
+                error="❌ La contraseña debe tener al menos 4 caracteres",
+                familia_nombre=familia_nombre, nombre=nombre)
+
+        conn   = conectar()
+        cursor = conn.cursor()
+
+        # Verificar que la familia no exista
+        cursor.execute("SELECT id FROM familias WHERE nombre=?", (familia_nombre,))
+        if cursor.fetchone():
+            conn.close()
+            return render_template('registro.html',
+                error=f"❌ Ya existe una familia llamada '{familia_nombre}'. Elegí otro nombre.",
+                familia_nombre=familia_nombre, nombre=nombre)
+
+        # Crear la familia
+        cursor.execute("INSERT INTO familias (nombre) VALUES (?)", (familia_nombre,))
+        familia_id = cursor.lastrowid
+
+        # Crear el primer usuario admin
+        edad = calcular_edad(nacimiento)
+        cursor.execute("""
+            INSERT INTO usuarios
+                (nombre, clave, nacimiento, parentesco, edad, perfil, es_admin, familia_id, activo)
+            VALUES (?, ?, ?, ?, ?, 'todos', 1, ?, 1)
+        """, (nombre, generate_password_hash(clave), nacimiento, parentesco, edad, familia_id))
+
+        conn.commit()
+        conn.close()
+
+        flash(f"✅ ¡Familia '{familia_nombre}' creada! Ya podés iniciar sesión.")
+        return redirect('/login')
+
+    return render_template('registro.html')
 
 
 @sistema_bp.route('/logout')
