@@ -1,0 +1,167 @@
+{% extends 'sistema/base.html' %}
+{% block titulo %}Documentos — FamilyApp{% endblock %}
+{% block titulo_pagina %}Documentos{% endblock %}
+
+{% block content %}
+
+{# ═══════════════════════════════════════
+   DOCUMENTOS FAMILIARES
+   ═══════════════════════════════════════ #}
+<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
+  <h2 style="font-size:.82rem;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--gray);">📁 Documentos familiares</h2>
+  <a href="/documentos/agregar" class="btn btn-primary" style="font-size:.8rem;">+ Agregar</a>
+</div>
+
+{# Buscador #}
+<div style="position:relative;margin-bottom:14px;">
+  <input type="text" id="buscador-docs" placeholder="🔍 Buscar documento..."
+         oninput="filtrarDocs(this.value)"
+         class="form-control" style="padding-left:14px;">
+</div>
+
+{# Lista de documentos #}
+{% if documentos %}
+<div id="lista-docs" style="display:flex;flex-direction:column;gap:6px;margin-bottom:20px;">
+  {% for doc in documentos %}
+  <div class="doc-item" data-nombre="{{ doc.nombre|lower }} {{ doc.tipo|lower }} {{ doc.usuario_nombre|lower }}"
+       style="background:var(--white);border:1.5px solid {{ '#f8d7da' if doc.vencido else 'var(--cream-dark)' }};
+              border-radius:var(--radius-sm);padding:12px 14px;box-shadow:var(--shadow);
+              display:flex;align-items:center;gap:12px;">
+    {# Ícono según tipo #}
+    <div style="font-size:1.5rem;flex-shrink:0;">
+      {% if doc.tipo in ('dni','pasaporte','identidad') %}🪪
+      {% elif doc.tipo in ('medico','salud','carnet') %}🩺
+      {% elif doc.tipo in ('escolar','libreta') %}📚
+      {% elif doc.tipo in ('seguro') %}🛡️
+      {% else %}📄{% endif %}
+    </div>
+    {# Datos #}
+    <div style="flex:1;min-width:0;">
+      <div style="font-weight:600;font-size:.88rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ doc.nombre }}</div>
+      <div style="font-size:.75rem;color:var(--gray);margin-top:1px;">
+        👤 {{ doc.usuario_nombre }}
+        {% if doc.numero %} · N° {{ doc.numero }}{% endif %}
+      </div>
+      {% if doc.fecha_vencimiento %}
+      <div style="font-size:.72rem;margin-top:2px;color:{{ '#dc3545' if doc.vencido else 'var(--gray)' }};">
+        {{ '⚠️ Vencido' if doc.vencido else '📅 Vence' }}: {{ doc.fecha_vencimiento }}
+      </div>
+      {% endif %}
+    </div>
+    {# Acciones #}
+    <div style="display:flex;flex-direction:column;gap:4px;align-items:flex-end;flex-shrink:0;">
+      {% if doc.observaciones %}
+      <button onclick="toggleObs('obs-{{ doc.id }}')"
+              style="background:none;border:1px solid var(--cream-dark);border-radius:var(--radius-sm);
+                     cursor:pointer;font-size:.72rem;padding:2px 7px;color:var(--gray);">📝 Ver</button>
+      {% endif %}
+      <form method="POST" action="/documentos/eliminar/{{ doc.id }}" onsubmit="return confirm('¿Eliminar?')" style="margin:0;">
+        <button type="submit" style="background:none;border:none;cursor:pointer;color:var(--gray);font-size:.82rem;">🗑</button>
+      </form>
+    </div>
+  </div>
+  {% if doc.observaciones %}
+  <div id="obs-{{ doc.id }}" style="display:none;background:var(--cream);border-radius:0 0 var(--radius-sm) var(--radius-sm);
+                                     padding:8px 14px;font-size:.8rem;color:var(--gray);margin-top:-6px;">
+    {{ doc.observaciones }}
+  </div>
+  {% endif %}
+  {% endfor %}
+</div>
+{% else %}
+<div style="text-align:center;padding:28px;color:var(--gray);">
+  <div style="font-size:2rem;margin-bottom:8px;">📁</div>
+  <div style="font-size:.85rem;">No hay documentos cargados.</div>
+  <a href="/documentos/agregar" class="btn btn-primary" style="margin-top:12px;display:inline-block;">+ Agregar primero</a>
+</div>
+{% endif %}
+
+{# ═══════════════════════════════════════
+   SALUD — sección colapsable con carrusel
+   ═══════════════════════════════════════ #}
+<div style="border-top:1.5px solid var(--cream-dark);margin-top:4px;padding-top:16px;">
+
+  <button onclick="toggleSalud()"
+          style="display:flex;align-items:center;gap:10px;width:100%;background:var(--white);
+                 border:1.5px solid var(--cream-dark);border-radius:var(--radius);padding:12px 16px;
+                 cursor:pointer;font-size:.88rem;font-weight:600;box-shadow:var(--shadow);margin-bottom:12px;">
+    🩺 Salud familiar
+    <span id="salud-toggle-icon" style="margin-left:auto;font-size:.75rem;color:var(--gray);">▼ mostrar</span>
+  </button>
+
+  <div id="salud-section" style="display:none;">
+    {% if salud_data and salud_data.registros %}
+
+    {# Carrusel de registros de salud #}
+    <div style="position:relative;margin-bottom:12px;">
+      <button onclick="scrollSalud(-1)"
+              style="position:absolute;left:-10px;top:50%;transform:translateY(-50%);z-index:2;
+                     background:var(--white);border:1.5px solid var(--cream-dark);border-radius:50%;
+                     width:30px;height:30px;cursor:pointer;font-size:.9rem;display:flex;
+                     align-items:center;justify-content:center;box-shadow:var(--shadow);">◀</button>
+
+      <div id="salud-track" style="display:flex;gap:8px;overflow:hidden;scroll-behavior:smooth;padding:0 28px;">
+        {% for reg in salud_data.registros %}
+        <div style="flex:0 0 calc(33.33% - 6px);min-width:130px;background:var(--white);
+                    border:1.5px solid var(--cream-dark);border-radius:var(--radius);
+                    padding:12px;box-shadow:var(--shadow);flex-shrink:0;">
+          <div style="font-size:.68rem;color:var(--gray);margin-bottom:3px;">{{ reg.fecha or '—' }}</div>
+          <div style="font-weight:600;font-size:.83rem;margin-bottom:3px;">
+            {{ reg.get('titulo', reg.get('tipo', reg.get('descripcion','Registro')))[:30] }}
+          </div>
+          {% if reg.get('usuario_nombre') %}
+          <div style="font-size:.72rem;color:var(--gray);">👤 {{ reg.usuario_nombre }}</div>
+          {% endif %}
+          {% if reg.get('descripcion') and reg.descripcion != reg.get('titulo','') %}
+          <div style="font-size:.72rem;color:var(--gray);margin-top:2px;
+                      white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ reg.descripcion }}</div>
+          {% endif %}
+        </div>
+        {% endfor %}
+      </div>
+
+      <button onclick="scrollSalud(1)"
+              style="position:absolute;right:-10px;top:50%;transform:translateY(-50%);z-index:2;
+                     background:var(--white);border:1.5px solid var(--cream-dark);border-radius:50%;
+                     width:30px;height:30px;cursor:pointer;font-size:.9rem;display:flex;
+                     align-items:center;justify-content:center;box-shadow:var(--shadow);">▶</button>
+    </div>
+
+    <div style="text-align:right;">
+      <a href="/salud" class="btn btn-outline" style="font-size:.8rem;">Ver salud completa →</a>
+    </div>
+
+    {% else %}
+    <div style="text-align:center;padding:20px;color:var(--gray);">
+      <div style="font-size:1.8rem;margin-bottom:6px;">🩺</div>
+      <div style="font-size:.83rem;">No hay registros de salud aún.</div>
+      <a href="/salud" class="btn btn-outline" style="margin-top:10px;display:inline-block;font-size:.8rem;">Ir a Salud →</a>
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+<script>
+function filtrarDocs(q) {
+  q = q.toLowerCase().trim();
+  document.querySelectorAll('.doc-item').forEach(function(el) {
+    el.style.display = (!q || el.dataset.nombre.includes(q)) ? '' : 'none';
+  });
+}
+function toggleObs(id) {
+  var el = document.getElementById(id);
+  if (el) el.style.display = el.style.display === 'none' ? 'block' : 'none';
+}
+var saludVisible = false;
+function toggleSalud() {
+  saludVisible = !saludVisible;
+  document.getElementById('salud-section').style.display = saludVisible ? 'block' : 'none';
+  document.getElementById('salud-toggle-icon').textContent = saludVisible ? '▲ ocultar' : '▼ mostrar';
+}
+function scrollSalud(dir) {
+  var t = document.getElementById('salud-track');
+  if (t) t.scrollLeft += dir * 150;
+}
+</script>
+
+{% endblock %}

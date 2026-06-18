@@ -1,0 +1,258 @@
+{% extends 'sistema/base.html' %}
+{% block titulo %}Pomodoro — FamilyApp{% endblock %}
+{% block titulo_pagina %}⏱ Pomodoro{% endblock %}
+
+{% block content %}
+<div class="page-header" style="margin-bottom:20px;">
+  <div class="page-title">⏱ Técnica Pomodoro</div>
+</div>
+
+{# ── EXPLICACIÓN #}
+<div class="card" style="margin-bottom:20px;border-left:4px solid var(--primary);">
+  <div class="card-body" style="display:flex;gap:16px;flex-wrap:wrap;">
+    <div style="flex:1;min-width:220px;">
+      <div style="font-weight:700;font-size:.95rem;margin-bottom:6px;">🍅 ¿Qué es la Técnica Pomodoro?</div>
+      <p style="font-size:.85rem;color:var(--text-secondary);line-height:1.6;margin:0;">
+        Creada por Francesco Cirillo, divide el trabajo en bloques de <strong>25 minutos</strong>
+        ("pomodoros") separados por pausas cortas de <strong>5 minutos</strong>.
+        Cada 4 pomodoros tomás una pausa larga de <strong>15–30 minutos</strong>.
+        Mejora la concentración, reduce la fatiga mental y vence la procrastinación.
+      </p>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:8px;font-size:.82rem;min-width:180px;">
+      <div style="display:flex;align-items:center;gap:8px;padding:8px 12px;background:var(--cream);border-radius:8px;">
+        <span style="font-size:1.1rem;">🟢</span>
+        <div><strong>25 min</strong> — Trabajo concentrado</div>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;padding:8px 12px;background:var(--cream);border-radius:8px;">
+        <span style="font-size:1.1rem;">🔵</span>
+        <div><strong>5 min</strong> — Pausa corta</div>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;padding:8px 12px;background:var(--cream);border-radius:8px;">
+        <span style="font-size:1.1rem;">🟣</span>
+        <div><strong>15-30 min</strong> — Pausa larga (cada 4)</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+{# ── CRONÓMETRO #}
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:20px;">
+
+  <div class="card" style="grid-column:1/-1;max-width:480px;margin:0 auto;width:100%;">
+    <div class="card-header" style="justify-content:center;">
+      <strong>⏱ Cronómetro Pomodoro</strong>
+    </div>
+    <div class="card-body" style="display:flex;flex-direction:column;align-items:center;gap:16px;padding:28px 20px;">
+
+      {# Selector de modo #}
+      <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;">
+        <button onclick="setModo('trabajo',25)" id="btn-trabajo"
+          class="btn btn-primary btn-sm" style="border-radius:20px;min-width:100px;">
+          🟢 Trabajo (25m)
+        </button>
+        <button onclick="setModo('pausa',5)" id="btn-pausa"
+          class="btn btn-outline btn-sm" style="border-radius:20px;min-width:100px;">
+          🔵 Pausa (5m)
+        </button>
+        <button onclick="setModo('larga',15)" id="btn-larga"
+          class="btn btn-outline btn-sm" style="border-radius:20px;min-width:100px;">
+          🟣 Larga (15m)
+        </button>
+      </div>
+
+      {# Aro de progreso SVG #}
+      <div style="position:relative;width:200px;height:200px;">
+        <svg viewBox="0 0 200 200" width="200" height="200" style="transform:rotate(-90deg)">
+          <circle cx="100" cy="100" r="88" fill="none" stroke="var(--border)" stroke-width="10"/>
+          <circle id="progress-ring" cx="100" cy="100" r="88" fill="none"
+            stroke="var(--primary)" stroke-width="10" stroke-linecap="round"
+            stroke-dasharray="553" stroke-dashoffset="0"
+            style="transition:stroke-dashoffset .5s ease;"/>
+        </svg>
+        <div style="position:absolute;inset:0;display:flex;flex-direction:column;
+                    align-items:center;justify-content:center;gap:4px;">
+          <div id="timer-display" style="font-family:'JetBrains Mono',monospace;
+               font-size:2.8rem;font-weight:700;color:var(--text);letter-spacing:-2px;">25:00</div>
+          <div id="timer-modo" style="font-size:.78rem;color:var(--text-secondary);font-weight:600;">TRABAJO</div>
+          <div id="pomo-count-disp" style="font-size:.72rem;color:var(--primary);">🍅 0 completados hoy</div>
+        </div>
+      </div>
+
+      {# Controles #}
+      <div style="display:flex;gap:10px;">
+        <button id="btn-start" onclick="startTimer()"
+          class="btn btn-primary" style="min-width:100px;border-radius:20px;">
+          ▶ Iniciar
+        </button>
+        <button id="btn-pause" onclick="pauseTimer()" style="display:none;"
+          class="btn btn-outline" style="min-width:100px;border-radius:20px;">
+          ⏸ Pausar
+        </button>
+        <button onclick="resetTimer()" class="btn btn-outline" style="border-radius:20px;">
+          🔄 Reset
+        </button>
+      </div>
+
+      <div id="timer-msg" style="font-size:.83rem;color:var(--primary);font-weight:600;min-height:20px;text-align:center;"></div>
+    </div>
+  </div>
+</div>
+
+{# ── ESTADÍSTICAS + HISTORIAL #}
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+
+  <div class="card">
+    <div class="card-header"><strong>📊 Mis estadísticas</strong></div>
+    <div class="card-body" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+      <div style="background:var(--cream);border-radius:10px;padding:14px;text-align:center;">
+        <div style="font-size:1.8rem;font-weight:700;color:var(--primary);font-family:'JetBrains Mono',monospace;">{{ stats.total or 0 }}</div>
+        <div style="font-size:.73rem;color:var(--text-secondary);">🍅 Pomodoros totales</div>
+      </div>
+      <div style="background:var(--cream);border-radius:10px;padding:14px;text-align:center;">
+        <div style="font-size:1.8rem;font-weight:700;color:var(--primary);font-family:'JetBrains Mono',monospace;">{{ stats.minutos or 0 }}</div>
+        <div style="font-size:.73rem;color:var(--text-secondary);">⏱ Minutos trabajados</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header"><strong>🕐 Últimas sesiones</strong></div>
+    <div class="card-body" style="padding:0;">
+      {% if historial %}
+      <div style="display:flex;flex-direction:column;">
+        {% for s in historial[:8] %}
+        <div style="display:flex;align-items:center;gap:10px;padding:8px 16px;
+                    border-bottom:1px solid var(--border);font-size:.82rem;">
+          <span>{% if s.tipo == 'trabajo' %}🍅{% elif s.tipo == 'pausa' %}☕{% else %}😴{% endif %}</span>
+          <span style="flex:1;">{{ s.tipo|capitalize }}</span>
+          <span style="color:var(--text-secondary);">{{ s.duracion_min }}m</span>
+          <span style="color:var(--text-muted);font-size:.73rem;">{{ s.fecha }}</span>
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <div style="padding:20px;text-align:center;color:var(--text-secondary);font-size:.85rem;">
+        Todavía no completaste sesiones. ¡Empezá ahora!
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<script>
+let _segundos = 25*60;
+let _totalSeg  = 25*60;
+let _interval  = null;
+let _modo      = 'trabajo';
+let _pomosHoy  = 0;
+let _running   = false;
+
+const circumference = 2 * Math.PI * 88; // r=88
+
+function setModo(modo, mins) {
+  if (_running) return;
+  _modo = modo;
+  _segundos = mins * 60;
+  _totalSeg  = mins * 60;
+  updateDisplay();
+  ['trabajo','pausa','larga'].forEach(m => {
+    var b = document.getElementById('btn-' + m);
+    if (b) b.className = m === modo
+      ? 'btn btn-primary btn-sm' + (m!='trabajo'?' ':'')
+      : 'btn btn-outline btn-sm';
+    if (b) b.style.borderRadius = '20px';
+    if (b) b.style.minWidth = '100px';
+  });
+  document.getElementById('timer-modo').textContent = modo.toUpperCase();
+  document.getElementById('progress-ring').style.stroke =
+    modo==='trabajo' ? 'var(--primary)' : modo==='pausa' ? '#0284c7' : '#7c3aed';
+  document.getElementById('timer-msg').textContent = '';
+}
+
+function updateDisplay() {
+  var m = Math.floor(_segundos/60);
+  var s = _segundos % 60;
+  document.getElementById('timer-display').textContent =
+    String(m).padStart(2,'0') + ':' + String(s).padStart(2,'0');
+  var pct = _segundos / _totalSeg;
+  var offset = circumference * pct;
+  document.getElementById('progress-ring').style.strokeDashoffset = circumference - offset;
+}
+
+function startTimer() {
+  if (_running) return;
+  _running = true;
+  document.getElementById('btn-start').style.display = 'none';
+  document.getElementById('btn-pause').style.display = '';
+  document.getElementById('timer-msg').textContent = '';
+  _interval = setInterval(function() {
+    if (_segundos <= 0) {
+      clearInterval(_interval);
+      _running = false;
+      if (_modo === 'trabajo') {
+        _pomosHoy++;
+        document.getElementById('pomo-count-disp').textContent = '🍅 ' + _pomosHoy + ' completados hoy';
+        registrarSesion(_modo, Math.round(_totalSeg/60), 1);
+        document.getElementById('timer-msg').textContent = '¡Pomodoro completado! Tomá una pausa 🎉';
+      } else {
+        registrarSesion(_modo, Math.round(_totalSeg/60), 1);
+        document.getElementById('timer-msg').textContent = '¡Pausa terminada! Listo para trabajar 💪';
+      }
+      document.getElementById('btn-start').style.display = '';
+      document.getElementById('btn-pause').style.display = 'none';
+      // Sonido de alarma con Web Audio API
+      try {
+        var ctx = new (window.AudioContext || window.webkitAudioContext)();
+        function beep(freq, start, dur, vol) {
+          var o = ctx.createOscillator(); var g = ctx.createGain();
+          o.connect(g); g.connect(ctx.destination);
+          o.frequency.value = freq; o.type = 'sine';
+          g.gain.setValueAtTime(0, ctx.currentTime + start);
+          g.gain.linearRampToValueAtTime(vol || 0.4, ctx.currentTime + start + 0.01);
+          g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + start + dur);
+          o.start(ctx.currentTime + start); o.stop(ctx.currentTime + start + dur + 0.05);
+        }
+        beep(880, 0,    0.18, 0.5);
+        beep(660, 0.22, 0.18, 0.4);
+        beep(880, 0.44, 0.35, 0.6);
+      } catch(e) {
+        try { new Audio('data:audio/wav;base64,UklGRl9vT1dBVkVmbXQAEAAAAQABAAIABACAAAAAAAAAAgAQAAgAAAA=').play(); } catch(e2){}
+      }
+      return;
+    }
+    _segundos--;
+    updateDisplay();
+  }, 1000);
+}
+
+function pauseTimer() {
+  if (!_running) return;
+  clearInterval(_interval);
+  _running = false;
+  document.getElementById('btn-start').style.display = '';
+  document.getElementById('btn-pause').style.display = 'none';
+  document.getElementById('timer-msg').textContent = 'En pausa — presioná Iniciar para continuar';
+}
+
+function resetTimer() {
+  clearInterval(_interval);
+  _running = false;
+  _segundos = _totalSeg;
+  document.getElementById('btn-start').style.display = '';
+  document.getElementById('btn-pause').style.display = 'none';
+  document.getElementById('timer-msg').textContent = '';
+  updateDisplay();
+}
+
+function registrarSesion(tipo, duracion, completado) {
+  fetch('/pomodoro/registrar', {
+    method: 'POST',
+    headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({tipo: tipo, duracion: duracion, completado: completado})
+  }).catch(()=>{});
+}
+
+updateDisplay();
+</script>
+{% endblock %}

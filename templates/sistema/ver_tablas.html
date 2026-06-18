@@ -1,0 +1,874 @@
+{% extends 'sistema/base.html' %}
+{% block titulo %}Base de datos — FamilyApp{% endblock %}
+{% block titulo_pagina %}🗄️ Gestión de Base de Datos{% endblock %}
+
+{% block extra_css %}
+<style>
+/* ── Layout principal ─────────────────────────────────────────── */
+.db-layout {
+  display: flex;
+  gap: 0;
+  min-height: calc(100vh - 80px);
+  margin: -24px -24px 0;
+}
+
+/* ── Sidebar de tablas ────────────────────────────────────────── */
+.db-sidebar {
+  width: 240px;
+  flex-shrink: 0;
+  background: var(--white);
+  border-right: 1px solid var(--cream-dark);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.db-sidebar-header {
+  padding: 16px;
+  border-bottom: 1px solid var(--cream-dark);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.db-sidebar-header h3 {
+  font-size: .75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .8px;
+  color: var(--gray);
+  margin: 0;
+}
+.db-sidebar-search {
+  padding: 6px 10px;
+  border: 1px solid var(--cream-dark);
+  border-radius: 8px;
+  font-size: .8rem;
+  background: var(--cream);
+  color: var(--dark);
+  outline: none;
+  width: 100%;
+  box-sizing: border-box;
+}
+.db-sidebar-search:focus { border-color: var(--primary); }
+
+.db-tabla-list {
+  overflow-y: auto;
+  flex: 1;
+  padding: 8px 0;
+}
+.db-tabla-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 16px;
+  cursor: pointer;
+  font-size: .82rem;
+  color: var(--dark);
+  text-decoration: none;
+  transition: background .15s;
+  border-left: 3px solid transparent;
+}
+.db-tabla-item:hover { background: var(--cream); }
+.db-tabla-item.active {
+  background: rgba(46,134,171,.08);
+  border-left-color: var(--primary);
+  font-weight: 600;
+  color: var(--primary);
+}
+.db-tabla-badge {
+  font-size: .68rem;
+  background: var(--cream-dark);
+  color: var(--gray);
+  padding: 2px 7px;
+  border-radius: 20px;
+  font-weight: 600;
+}
+.db-tabla-item.active .db-tabla-badge {
+  background: rgba(46,134,171,.15);
+  color: var(--primary);
+}
+
+/* Botón crear tabla */
+.btn-crear-tabla {
+  margin: 12px;
+  padding: 8px 12px;
+  background: var(--primary);
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  font-size: .78rem;
+  font-weight: 600;
+  cursor: pointer;
+  text-align: center;
+  display: block;
+  transition: opacity .2s;
+}
+.btn-crear-tabla:hover { opacity: .88; }
+
+/* ── Panel principal ──────────────────────────────────────────── */
+.db-main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  min-width: 0;
+  background: var(--cream);
+}
+
+/* Welcome vacío */
+.db-welcome {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  flex: 1;
+  gap: 12px;
+  color: var(--gray);
+  padding: 48px;
+  text-align: center;
+}
+.db-welcome .icon { font-size: 3rem; }
+.db-welcome h2 { font-size: 1.1rem; color: var(--dark); margin: 0; }
+.db-welcome p { font-size: .85rem; margin: 0; max-width: 340px; }
+
+/* ── Toolbar de tabla ─────────────────────────────────────────── */
+.db-toolbar {
+  padding: 14px 20px;
+  background: var(--white);
+  border-bottom: 1px solid var(--cream-dark);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.db-toolbar-title {
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--dark);
+  margin-right: auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.db-toolbar-title .chip {
+  font-size: .7rem;
+  background: var(--cream-dark);
+  color: var(--gray);
+  padding: 3px 9px;
+  border-radius: 20px;
+  font-weight: 600;
+}
+.db-search-input {
+  padding: 7px 12px;
+  border: 1px solid var(--cream-dark);
+  border-radius: 8px;
+  font-size: .8rem;
+  background: var(--cream);
+  color: var(--dark);
+  outline: none;
+  width: 180px;
+  transition: border .2s;
+}
+.db-search-input:focus { border-color: var(--primary); }
+
+.btn-tb {
+  padding: 7px 13px;
+  border-radius: 8px;
+  font-size: .78rem;
+  font-weight: 600;
+  cursor: pointer;
+  border: 1px solid var(--cream-dark);
+  background: var(--white);
+  color: var(--dark);
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  transition: all .15s;
+  white-space: nowrap;
+}
+.btn-tb:hover { background: var(--cream); }
+.btn-tb.primary { background: var(--primary); color: #fff; border-color: var(--primary); }
+.btn-tb.primary:hover { opacity: .88; }
+.btn-tb.danger { color: #e53935; border-color: #fecdd2; }
+.btn-tb.danger:hover { background: #fff5f5; }
+.btn-tb.success { background: #2e7d32; color: #fff; border-color: #2e7d32; }
+.btn-tb.success:hover { opacity: .88; }
+
+/* ── Tabla de datos ───────────────────────────────────────────── */
+.db-table-wrap {
+  flex: 1;
+  overflow: auto;
+  padding: 16px 20px;
+}
+.db-table {
+  width: max-content;
+  min-width: 100%;
+  border-collapse: collapse;
+  font-size: .81rem;
+  background: var(--white);
+  border-radius: 10px;
+  overflow: hidden;
+  box-shadow: 0 1px 4px rgba(0,0,0,.06);
+}
+.db-table thead th {
+  background: var(--cream);
+  color: var(--gray);
+  font-size: .7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .5px;
+  padding: 10px 12px;
+  text-align: left;
+  border-bottom: 1px solid var(--cream-dark);
+  white-space: nowrap;
+  position: sticky;
+  top: 0;
+  z-index: 2;
+}
+.db-table tbody tr { border-bottom: 1px solid var(--cream-dark); }
+.db-table tbody tr:hover { background: rgba(46,134,171,.04); }
+.db-table tbody tr:last-child { border-bottom: none; }
+.db-table td {
+  padding: 9px 12px;
+  color: var(--dark);
+  max-width: 200px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+.db-table td.id-col { color: var(--gray); font-weight: 600; font-size: .73rem; }
+.db-table .null-val { color: #bbb; font-style: italic; font-size: .73rem; }
+.db-table .actions-col { width: 90px; text-align: right; }
+.db-table .action-btn {
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 4px 6px;
+  border-radius: 6px;
+  font-size: .8rem;
+  color: var(--gray);
+  transition: all .15s;
+}
+.db-table .action-btn:hover.edit { background: rgba(46,134,171,.1); color: var(--primary); }
+.db-table .action-btn:hover.del { background: #fff5f5; color: #e53935; }
+
+/* ── Footer de paginación ─────────────────────────────────────── */
+.db-footer {
+  padding: 10px 20px;
+  background: var(--white);
+  border-top: 1px solid var(--cream-dark);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: .78rem;
+  color: var(--gray);
+}
+.db-footer .page-info { margin-right: auto; }
+.page-btn {
+  padding: 5px 11px;
+  border: 1px solid var(--cream-dark);
+  border-radius: 6px;
+  background: var(--white);
+  cursor: pointer;
+  font-size: .75rem;
+  color: var(--dark);
+  transition: all .15s;
+}
+.page-btn:hover:not(:disabled) { background: var(--cream); }
+.page-btn:disabled { opacity: .4; cursor: default; }
+.page-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+/* ── Modales ──────────────────────────────────────────────────── */
+.modal-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,.45);
+  z-index: 1000;
+  align-items: center;
+  justify-content: center;
+}
+.modal-overlay.open { display: flex; }
+.modal-box {
+  background: var(--white);
+  border-radius: 14px;
+  width: 520px;
+  max-width: 95vw;
+  max-height: 90vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  box-shadow: 0 20px 60px rgba(0,0,0,.25);
+  animation: modalIn .2s ease;
+}
+@keyframes modalIn { from { transform: scale(.95); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+.modal-title {
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--dark);
+  margin-bottom: 16px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 24px 28px 0;
+  flex-shrink: 0;
+}
+/* Scrollable body inside modal */
+.modal-scroll-body {
+  overflow-y: auto;
+  flex: 1;
+  padding: 0 28px 8px;
+}
+.modal-field { margin-bottom: 14px; }
+.modal-field label {
+  display: block;
+  font-size: .75rem;
+  font-weight: 600;
+  color: var(--gray);
+  text-transform: uppercase;
+  letter-spacing: .5px;
+  margin-bottom: 5px;
+}
+.modal-field input, .modal-field select, .modal-field textarea {
+  width: 100%;
+  padding: 9px 12px;
+  border: 1px solid var(--cream-dark);
+  border-radius: 8px;
+  font-size: .85rem;
+  color: var(--dark);
+  background: var(--cream);
+  outline: none;
+  transition: border .2s;
+  box-sizing: border-box;
+}
+.modal-field input:focus, .modal-field select:focus, .modal-field textarea:focus {
+  border-color: var(--primary);
+  background: var(--white);
+}
+.modal-actions {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+  padding: 14px 28px 20px;
+  border-top: 1px solid var(--cream-dark);
+  flex-shrink: 0;
+  background: var(--white);
+}
+.modal-actions .btn-cancel {
+  padding: 8px 18px;
+  border: 1px solid var(--cream-dark);
+  border-radius: 8px;
+  background: var(--white);
+  color: var(--gray);
+  cursor: pointer;
+  font-size: .83rem;
+  font-weight: 600;
+}
+.modal-actions .btn-ok {
+  padding: 8px 18px;
+  border: none;
+  border-radius: 8px;
+  background: var(--primary);
+  color: #fff;
+  cursor: pointer;
+  font-size: .83rem;
+  font-weight: 600;
+  transition: opacity .2s;
+}
+.modal-actions .btn-ok:hover { opacity: .88; }
+.modal-actions .btn-ok.danger { background: #e53935; }
+
+/* Columnas dinámicas en crear tabla */
+.col-row {
+  display: grid;
+  grid-template-columns: 1fr 100px 1fr 28px;
+  gap: 6px;
+  align-items: center;
+  margin-bottom: 6px;
+}
+.col-row input, .col-row select { margin-bottom: 0 !important; }
+.col-row .rm-col {
+  background: none;
+  border: none;
+  color: #e53935;
+  cursor: pointer;
+  font-size: 1rem;
+  padding: 4px;
+  border-radius: 4px;
+}
+.col-row .rm-col:hover { background: #fff5f5; }
+
+/* Toast */
+.toast {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  padding: 12px 20px;
+  border-radius: 10px;
+  font-size: .83rem;
+  font-weight: 600;
+  color: #fff;
+  z-index: 9999;
+  box-shadow: 0 4px 20px rgba(0,0,0,.2);
+  animation: toastIn .25s ease;
+  max-width: 320px;
+}
+@keyframes toastIn { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+.toast.ok { background: #2e7d32; }
+.toast.err { background: #c62828; }
+
+/* Responsive */
+@media (max-width: 700px) {
+  .db-sidebar { width: 180px; }
+  .db-toolbar { flex-wrap: wrap; }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div style="margin:-16px -24px 0; display:flex; align-items:center; padding:14px 24px; background:var(--white); border-bottom:1px solid var(--cream-dark); gap:10px;">
+  <span style="font-size:1.1rem; font-weight:700; color:var(--dark);">🗄️ Gestión de Base de Datos</span>
+  <span class="badge badge-yellow" style="font-size:.68rem;">Admin</span>
+  <a href="/usuarios" class="btn btn-outline" style="margin-left:auto; font-size:.78rem; padding:6px 14px;">← Volver</a>
+</div>
+
+<div class="db-layout">
+
+  <!-- ── Sidebar ─────────────────────────────────────────────── -->
+  <aside class="db-sidebar">
+    <div class="db-sidebar-header">
+      <h3>Tablas ({{ todas_tablas|length }})</h3>
+      <input type="text" class="db-sidebar-search" id="sidebarSearch" placeholder="🔍 Filtrar…" oninput="filtrarSidebar(this.value)">
+    </div>
+    <div class="db-tabla-list" id="tablaList">
+      {% for t in todas_tablas %}
+      <a href="/ver_tablas?tabla={{ t }}"
+         class="db-tabla-item {% if t == tabla_activa %}active{% endif %}"
+         data-nombre="{{ t }}">
+        <span>{{ t }}</span>
+        <span class="db-tabla-badge">{{ resumen[t] }}</span>
+      </a>
+      {% endfor %}
+    </div>
+    <button class="btn-crear-tabla" onclick="abrirModalCrearTabla()">＋ Nueva tabla</button>
+  </aside>
+
+  <!-- ── Panel principal ────────────────────────────────────── -->
+  <main class="db-main">
+    {% if not tabla_activa %}
+    <div class="db-welcome">
+      <div class="icon">🗃️</div>
+      <h2>Seleccioná una tabla</h2>
+      <p>Elegí una tabla del panel izquierdo para ver, editar, insertar o gestionar sus datos.</p>
+      <p style="margin-top:8px; font-size:.78rem;">La base de datos tiene <strong>{{ todas_tablas|length }}</strong> tablas con un total de <strong>{{ resumen.values()|sum }}</strong> registros.</p>
+    </div>
+    {% else %}
+    <!-- Toolbar -->
+    <div class="db-toolbar">
+      <div class="db-toolbar-title">
+        {{ tabla_activa }}
+        <span class="chip" id="totalChip">{{ tabla_datos.count }} filas</span>
+      </div>
+      <input type="text" class="db-search-input" id="searchInput" placeholder="🔍 Buscar…" oninput="buscar(this.value)">
+      <button class="btn-tb primary" onclick="abrirModalInsertar()">＋ Insertar</button>
+      <button class="btn-tb" onclick="abrirModalColumna()">＋ Columna</button>
+      <a href="/tabla/{{ tabla_activa }}/exportar" class="btn-tb success">⬇ CSV</a>
+      <button class="btn-tb danger" onclick="confirmarVaciar()">🗑 Vaciar</button>
+    </div>
+
+    <!-- Tabla de datos -->
+    <div class="db-table-wrap" id="tableWrap">
+      <div style="text-align:center;padding:40px;color:var(--gray);font-size:.85rem;" id="loadingMsg">Cargando datos…</div>
+    </div>
+
+    <!-- Footer paginación -->
+    <div class="db-footer">
+      <span class="page-info" id="pageInfo">–</span>
+      <button class="page-btn" id="btnPrev" onclick="cambiarPagina(-1)" disabled>‹ Ant</button>
+      <span id="pageNums" style="display:flex;gap:4px;"></span>
+      <button class="page-btn" id="btnNext" onclick="cambiarPagina(1)" disabled>Sig ›</button>
+      <select id="porPaginaSelect" style="padding:4px 8px;border:1px solid var(--cream-dark);border-radius:6px;font-size:.75rem;background:var(--white);" onchange="porPagina=+this.value;pagina=1;cargarDatos()">
+        <option value="20">20</option>
+        <option value="50" selected>50</option>
+        <option value="100">100</option>
+        <option value="500">500</option>
+      </select>
+    </div>
+    {% endif %}
+  </main>
+</div>
+
+{% if tabla_activa %}
+<!-- ═══════════════════════════════ MODALES ════════════════════════════════ -->
+
+<!-- Modal Editar fila -->
+<div class="modal-overlay" id="modalEditar">
+  <div class="modal-box">
+    <div class="modal-title">✏️ Editar fila</div>
+    <div class="modal-scroll-body">
+      <div id="editarFields"></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="cerrarModal('modalEditar')">Cancelar</button>
+      <button class="btn-ok" onclick="guardarEdicion()">Guardar cambios</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Insertar fila -->
+<div class="modal-overlay" id="modalInsertar">
+  <div class="modal-box">
+    <div class="modal-title">➕ Insertar fila en <em>{{ tabla_activa }}</em></div>
+    <div class="modal-scroll-body">
+      <div id="insertarFields"></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="cerrarModal('modalInsertar')">Cancelar</button>
+      <button class="btn-ok" onclick="guardarInsercion()">Insertar fila</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Agregar columna -->
+<div class="modal-overlay" id="modalColumna">
+  <div class="modal-box">
+    <div class="modal-title">➕ Agregar columna a <em>{{ tabla_activa }}</em></div>
+    <div class="modal-scroll-body">
+      <div class="modal-field">
+        <label>Nombre de la columna</label>
+        <input type="text" id="colNombre" placeholder="ej: descripcion">
+      </div>
+      <div class="modal-field">
+        <label>Tipo de dato</label>
+        <select id="colTipo">
+          <option value="TEXT">TEXT</option>
+          <option value="INTEGER">INTEGER</option>
+          <option value="REAL">REAL</option>
+          <option value="BLOB">BLOB</option>
+          <option value="NUMERIC">NUMERIC</option>
+        </select>
+      </div>
+      <div class="modal-field">
+        <label>Valor por defecto (opcional)</label>
+        <input type="text" id="colDefault" placeholder="ej: 0, 'activo', ''">
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="cerrarModal('modalColumna')">Cancelar</button>
+      <button class="btn-ok" onclick="guardarColumna()">✅ Agregar columna</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Confirmar Vaciar -->
+<div class="modal-overlay" id="modalVaciar">
+  <div class="modal-box" style="max-width:380px;">
+    <div class="modal-title">⚠️ Vaciar tabla</div>
+    <div class="modal-scroll-body">
+      <p style="font-size:.85rem;color:var(--gray);margin:0;">Esto eliminará <strong>todos los registros</strong> de <strong>{{ tabla_activa }}</strong>. Esta acción no se puede deshacer.</p>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="cerrarModal('modalVaciar')">Cancelar</button>
+      <button class="btn-ok danger" onclick="ejecutarVaciar()">Sí, vaciar</button>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+<!-- Modal Crear Tabla -->
+<div class="modal-overlay" id="modalCrearTabla">
+  <div class="modal-box">
+    <div class="modal-title">🆕 Crear tabla nueva</div>
+    <div class="modal-scroll-body">
+      <div class="modal-field">
+        <label>Nombre de la tabla</label>
+        <input type="text" id="nuevaTabNombre" placeholder="ej: inventario_items">
+      </div>
+      <div style="margin-bottom:8px;">
+        <label style="font-size:.73rem;font-weight:700;color:var(--gray);text-transform:uppercase;letter-spacing:.5px;display:block;margin-bottom:8px;">
+          Columnas <small style="font-weight:400;">(id se agrega automáticamente)</small>
+        </label>
+        <div id="colRows"></div>
+        <button onclick="agregarFilaColumna()" style="font-size:.75rem;padding:5px 10px;border:1px dashed var(--cream-dark);border-radius:6px;background:none;cursor:pointer;color:var(--primary);margin-top:4px;">＋ Agregar columna</button>
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="cerrarModal('modalCrearTabla')">Cancelar</button>
+      <button class="btn-ok" onclick="crearTabla()">✅ Crear tabla</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const TABLA = '{{ tabla_activa or "" }}';
+let columnas = [];
+let pagina = 1;
+let porPagina = 50;
+let busquedaActual = '';
+let totalFilas = 0;
+let filaEditando = null;
+
+// ── Sidebar filter ───────────────────────────────────────────
+function filtrarSidebar(q) {
+  document.querySelectorAll('.db-tabla-item').forEach(el => {
+    el.style.display = el.dataset.nombre.includes(q.toLowerCase()) ? '' : 'none';
+  });
+}
+
+// ── Cargar datos via AJAX ────────────────────────────────────
+async function cargarDatos() {
+  if (!TABLA) return;
+  const wrap = document.getElementById('tableWrap');
+  wrap.innerHTML = '<div style="text-align:center;padding:40px;color:var(--gray);font-size:.85rem;">Cargando…</div>';
+  const url = `/api/tabla/${TABLA}?pagina=${pagina}&por_pagina=${porPagina}&q=${encodeURIComponent(busquedaActual)}`;
+  try {
+    const res = await fetch(url);
+    const data = await res.json();
+    columnas = data.columnas;
+    totalFilas = data.total;
+    renderTabla(data);
+    renderPaginacion(data);
+  } catch(e) {
+    wrap.innerHTML = '<div style="text-align:center;padding:40px;color:#e53935;">Error al cargar datos.</div>';
+  }
+}
+
+function renderTabla(data) {
+  const wrap = document.getElementById('tableWrap');
+  document.getElementById('totalChip').textContent = `${data.total} filas`;
+
+  if (!data.filas.length) {
+    wrap.innerHTML = '<div style="text-align:center;padding:48px;color:var(--gray);font-size:.85rem;">Sin registros' + (busquedaActual ? ' para "' + busquedaActual + '"' : '') + '.</div>';
+    return;
+  }
+
+  const cols = Object.keys(data.filas[0]);
+  let html = '<table class="db-table"><thead><tr>';
+  cols.forEach(c => { html += `<th>${c}</th>`; });
+  html += '<th class="actions-col">Acciones</th></tr></thead><tbody>';
+
+  data.filas.forEach(fila => {
+    html += '<tr>';
+    cols.forEach(c => {
+      const v = fila[c];
+      const cls = c === 'id' ? ' class="id-col"' : '';
+      const display = v === null || v === undefined ? '<span class="null-val">null</span>' : String(v).substring(0, 120) + (String(v).length > 120 ? '…' : '');
+      html += `<td${cls} title="${v !== null ? String(v).replace(/"/g,'&quot;') : 'null'}">${display}</td>`;
+    });
+    html += `<td class="actions-col">
+      <button class="action-btn edit" title="Editar" onclick='abrirModalEditar(${JSON.stringify(fila)})'>✏️</button>
+      <button class="action-btn del" title="Eliminar" onclick="confirmarEliminar(${fila.id})">🗑</button>
+    </td></tr>`;
+  });
+  html += '</tbody></table>';
+  wrap.innerHTML = html;
+}
+
+function renderPaginacion(data) {
+  const info = document.getElementById('pageInfo');
+  const prev = document.getElementById('btnPrev');
+  const next = document.getElementById('btnNext');
+  const nums = document.getElementById('pageNums');
+
+  const desde = (data.pagina - 1) * data.por_pagina + 1;
+  const hasta = Math.min(data.pagina * data.por_pagina, data.total);
+  info.textContent = data.total ? `${desde}–${hasta} de ${data.total}` : '0 resultados';
+  prev.disabled = data.pagina <= 1;
+  next.disabled = data.pagina >= data.paginas;
+
+  // Números de página (máx 7)
+  nums.innerHTML = '';
+  const total_pags = data.paginas;
+  let pages = [];
+  if (total_pags <= 7) {
+    for (let i = 1; i <= total_pags; i++) pages.push(i);
+  } else {
+    pages = [1];
+    if (data.pagina > 3) pages.push('…');
+    for (let i = Math.max(2, data.pagina-1); i <= Math.min(total_pags-1, data.pagina+1); i++) pages.push(i);
+    if (data.pagina < total_pags - 2) pages.push('…');
+    pages.push(total_pags);
+  }
+  pages.forEach(p => {
+    if (p === '…') {
+      nums.innerHTML += '<span style="padding:0 4px;color:var(--gray);">…</span>';
+    } else {
+      nums.innerHTML += `<button class="page-btn${p === data.pagina ? ' active' : ''}" onclick="irPagina(${p})">${p}</button>`;
+    }
+  });
+}
+
+function cambiarPagina(delta) { irPagina(pagina + delta); }
+function irPagina(p) { pagina = p; cargarDatos(); }
+
+let searchTimer;
+function buscar(q) {
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(() => { busquedaActual = q; pagina = 1; cargarDatos(); }, 350);
+}
+
+// ── Modal Editar ─────────────────────────────────────────────
+function abrirModalEditar(fila) {
+  filaEditando = fila;
+  const div = document.getElementById('editarFields');
+  div.innerHTML = '';
+  Object.entries(fila).forEach(([k, v]) => {
+    div.innerHTML += `<div class="modal-field">
+      <label>${k}${k === 'id' ? ' <span style="color:#bbb;">(no editable)</span>' : ''}</label>
+      <input type="text" id="ef_${k}" value="${v !== null ? String(v).replace(/"/g,'&quot;') : ''}" ${k === 'id' ? 'disabled' : ''}>
+    </div>`;
+  });
+  abrirModal('modalEditar');
+}
+
+async function guardarEdicion() {
+  const datos = {};
+  Object.keys(filaEditando).forEach(k => {
+    if (k !== 'id') {
+      const el = document.getElementById(`ef_${k}`);
+      if (el) datos[k] = el.value;
+    }
+  });
+  const res = await fetch(`/tabla/${TABLA}/editar/${filaEditando.id}`, {
+    method: 'POST',
+    headers: {'Content-Type':'application/json'},
+    body: JSON.stringify(datos)
+  });
+  const data = await res.json();
+  if (data.ok) { cerrarModal('modalEditar'); cargarDatos(); toast('✅ Fila actualizada', 'ok'); }
+  else toast('❌ ' + data.error, 'err');
+}
+
+// ── Modal Insertar ────────────────────────────────────────────
+function abrirModalInsertar() {
+  const div = document.getElementById('insertarFields');
+  div.innerHTML = '';
+  columnas.forEach(col => {
+    if (col.name === 'id') return;
+    div.innerHTML += `<div class="modal-field">
+      <label>${col.name} <span style="color:#bbb;font-weight:400;">${col.type}</span></label>
+      <input type="text" id="ins_${col.name}" placeholder="${col.dflt_value !== null ? 'Default: ' + col.dflt_value : ''}">
+    </div>`;
+  });
+  abrirModal('modalInsertar');
+}
+
+async function guardarInsercion() {
+  const datos = {};
+  columnas.forEach(col => {
+    if (col.name === 'id') return;
+    const el = document.getElementById(`ins_${col.name}`);
+    if (el) datos[col.name] = el.value;
+  });
+  const res = await fetch(`/tabla/${TABLA}/insertar`, {
+    method: 'POST',
+    headers: {'Content-Type':'application/json'},
+    body: JSON.stringify(datos)
+  });
+  const data = await res.json();
+  if (data.ok) { cerrarModal('modalInsertar'); pagina = 1; cargarDatos(); toast('✅ Fila insertada (ID: ' + data.id + ')', 'ok'); }
+  else toast('❌ ' + data.error, 'err');
+}
+
+// ── Modal Columna ─────────────────────────────────────────────
+function abrirModalColumna() { abrirModal('modalColumna'); }
+
+async function guardarColumna() {
+  const nombre = document.getElementById('colNombre').value.trim();
+  const tipo   = document.getElementById('colTipo').value;
+  const def    = document.getElementById('colDefault').value.trim();
+  if (!nombre) { toast('❌ Ingresá un nombre de columna', 'err'); return; }
+  const res = await fetch(`/tabla/${TABLA}/agregar_columna`, {
+    method: 'POST',
+    headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({nombre, tipo, default: def})
+  });
+  const data = await res.json();
+  if (data.ok) { cerrarModal('modalColumna'); cargarDatos(); toast('✅ Columna "' + nombre + '" agregada', 'ok'); }
+  else toast('❌ ' + data.error, 'err');
+}
+
+// ── Eliminar fila ─────────────────────────────────────────────
+async function confirmarEliminar(id) {
+  if (!confirm(`¿Eliminar la fila con id=${id}? Esta acción no se puede deshacer.`)) return;
+  const res = await fetch(`/tabla/${TABLA}/eliminar/${id}`, { method: 'POST' });
+  const data = await res.json();
+  if (data.ok) { cargarDatos(); toast('✅ Fila eliminada', 'ok'); }
+  else toast('❌ ' + data.error, 'err');
+}
+
+// ── Vaciar tabla ──────────────────────────────────────────────
+function confirmarVaciar() { abrirModal('modalVaciar'); }
+async function ejecutarVaciar() {
+  const res = await fetch(`/tabla/${TABLA}/vaciar`, { method: 'POST' });
+  const data = await res.json();
+  if (data.ok) { cerrarModal('modalVaciar'); cargarDatos(); toast('✅ Tabla vaciada', 'ok'); }
+  else toast('❌ ' + data.error, 'err');
+}
+
+// ── Crear tabla ───────────────────────────────────────────────
+function abrirModalCrearTabla() {
+  document.getElementById('nuevaTabNombre').value = '';
+  document.getElementById('colRows').innerHTML = '';
+  agregarFilaColumna();
+  abrirModal('modalCrearTabla');
+}
+let colCount = 0;
+function agregarFilaColumna() {
+  colCount++;
+  const id = 'cr_' + colCount;
+  const div = document.createElement('div');
+  div.className = 'col-row';
+  div.id = id;
+  div.innerHTML = `
+    <input type="text" placeholder="nombre_col" class="cr-nombre">
+    <select class="cr-tipo">
+      <option>TEXT</option><option>INTEGER</option><option>REAL</option><option>BLOB</option>
+    </select>
+    <input type="text" placeholder="default (opcional)" class="cr-default">
+    <button class="rm-col" onclick="document.getElementById('${id}').remove()">✕</button>
+  `;
+  document.getElementById('colRows').appendChild(div);
+}
+async function crearTabla() {
+  const nombre = document.getElementById('nuevaTabNombre').value.trim();
+  if (!nombre) { toast('❌ Ingresá un nombre de tabla', 'err'); return; }
+  const filas = document.querySelectorAll('#colRows .col-row');
+  const columnas_new = [];
+  filas.forEach(r => {
+    const n = r.querySelector('.cr-nombre').value.trim();
+    const t = r.querySelector('.cr-tipo').value;
+    const d = r.querySelector('.cr-default').value.trim();
+    if (n) columnas_new.push({nombre: n, tipo: t, default: d});
+  });
+  if (!columnas_new.length) { toast('❌ Agregá al menos una columna', 'err'); return; }
+  const res = await fetch('/tabla/crear', {
+    method: 'POST',
+    headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({nombre, columnas: columnas_new})
+  });
+  const data = await res.json();
+  if (data.ok) { cerrarModal('modalCrearTabla'); toast('✅ Tabla "' + nombre + '" creada. Recargando…', 'ok'); setTimeout(() => location.href = '/ver_tablas?tabla=' + nombre, 1200); }
+  else toast('❌ ' + data.error, 'err');
+}
+
+// ── Utils modal ───────────────────────────────────────────────
+function abrirModal(id) { document.getElementById(id).classList.add('open'); }
+function cerrarModal(id) { document.getElementById(id).classList.remove('open'); }
+document.querySelectorAll('.modal-overlay').forEach(m => {
+  m.addEventListener('click', e => { if (e.target === m) m.classList.remove('open'); });
+});
+
+// ── Toast ─────────────────────────────────────────────────────
+function toast(msg, tipo) {
+  const t = document.createElement('div');
+  t.className = 'toast ' + (tipo || 'ok');
+  t.textContent = msg;
+  document.body.appendChild(t);
+  setTimeout(() => t.remove(), 3500);
+}
+
+// ── Init ──────────────────────────────────────────────────────
+if (TABLA) cargarDatos();
+</script>
+{% endblock %}

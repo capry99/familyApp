@@ -1,0 +1,76 @@
+{% extends "sistema/base.html" %}
+{% block titulo %}Editar integrante{% endblock %}
+{% block titulo_pagina %}✏️ Editar: {{ u.nombre }}{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h1 class="page-title">✏️ Editar integrante</h1>
+  <a href="/usuarios/admin/integrantes" class="btn btn-ghost">← Volver</a>
+</div>
+<div class="card" style="max-width:520px;">
+  <form method="post">
+    <div class="form-group">
+      <label class="form-label">Nombre</label>
+      <input type="text" name="nombre" value="{{ u.nombre }}" class="form-control" required>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+      <div class="form-group">
+        <label class="form-label">Parentesco</label>
+        <input type="text" name="parentesco" value="{{ u.parentesco or '' }}" class="form-control">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Rol</label>
+        <input type="text" name="rol" value="{{ u.rol or '' }}" class="form-control">
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Nueva contraseña (dejar vacío para no cambiar)</label>
+      <input type="password" name="clave" class="form-control">
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+      <div class="form-group">
+        <label class="form-label">Estado</label>
+        <select name="estado" class="form-control">
+          {% for s in ['activo','pausado'] %}
+          <option value="{{ s }}" {% if (u.estado or 'activo') == s %}selected{% endif %}>{{ s|capitalize }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Admin</label>
+        <label style="display:flex;align-items:center;gap:8px;margin-top:8px;cursor:pointer;">
+          <input type="checkbox" name="es_admin" value="1"
+                 {% if u.es_admin %}checked{% endif %}
+                 {% if u.id == usuario_logueado.id %}disabled{% endif %}>
+          Es administrador
+        </label>
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Módulos habilitados</label>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:4px;">
+        {% for mkey, mlabel in modulos %}
+        <label style="display:flex;align-items:center;gap:6px;font-size:.85rem;cursor:pointer;">
+          <input type="checkbox" name="perfil" value="{{ mkey }}"
+                 {% if u.perfil == 'todos' or mkey in u.perfil_lista %}checked{% endif %}>
+          {{ mlabel }}
+        </label>
+        {% endfor %}
+        <label style="display:flex;align-items:center;gap:6px;font-size:.85rem;cursor:pointer;">
+          <input type="checkbox" name="perfil" value="todos"
+                 {% if u.perfil == 'todos' %}checked{% endif %}
+                 onchange="toggleTodos(this)">
+          <strong>Todos</strong>
+        </label>
+      </div>
+    </div>
+    <button class="btn btn-primary" style="width:100%;">💾 Guardar cambios</button>
+  </form>
+</div>
+<script>
+function toggleTodos(cb) {
+  document.querySelectorAll('[name="perfil"]').forEach(function(el) {
+    if (el.value !== 'todos') el.checked = cb.checked;
+  });
+}
+</script>
+{% endblock %}

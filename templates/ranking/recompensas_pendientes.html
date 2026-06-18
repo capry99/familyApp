@@ -1,0 +1,31 @@
+{% extends 'sistema/base.html' %}
+{% block titulo %}Recompensas pendientes{% endblock %}
+{% block titulo_pagina %}Recompensas{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div class="page-title">🎁 Recompensas pendientes</div>
+  <a href="/ranking" class="btn btn-outline">← Volver</a>
+</div>
+{% if pendientes %}
+{% for r in pendientes %}
+<div style="background:var(--white);border:1.5px solid var(--cream-dark);border-radius:var(--radius);padding:16px;margin-bottom:12px;box-shadow:var(--shadow);">
+  <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+    <div>
+      <div style="font-weight:600;font-size:.9rem;">{{ r.ganador_nombre }} <span class="badge badge-gray">{{ r.categoria }}</span></div>
+      <div style="font-size:.82rem;color:var(--gray);margin-top:2px;">Mes: {{ r.mes }}/{{ r.anio }}</div>
+      <div style="font-size:.88rem;margin-top:6px;">🎁 "{{ r.recompensa }}"</div>
+    </div>
+    <form method="POST" action="/ranking/recompensa/responder/{{ r.id }}" style="display:flex;flex-direction:column;gap:6px;min-width:220px;">
+      <input type="text" name="nota" class="form-control" placeholder="Nota para el ganador (opcional)">
+      <div style="display:flex;gap:6px;">
+        <button type="submit" name="estado" value="aceptada"  class="btn btn-primary" style="flex:1;">✅ Aceptar</button>
+        <button type="submit" name="estado" value="rechazada" class="btn btn-outline"  style="flex:1;">❌ Rechazar</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endfor %}
+{% else %}
+<div class="alert-empty"><span style="font-size:2rem;">🎁</span><br>No hay recompensas pendientes.</div>
+{% endif %}
+{% endblock %}

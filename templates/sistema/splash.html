@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Bienvenido — FamilyApp</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/estilos.css') }}">
+</head>
+<body style="display:flex;align-items:center;justify-content:center;min-height:100vh;background:linear-gradient(135deg,#faf7f2 0%,#e8f2ec 100%);font-family:'DM Sans',sans-serif;">
+
+<div style="text-align:center;max-width:480px;padding:24px;">
+  <img src="{{ url_for('static', filename='img/logo.jpg') }}" alt="FamilyApp" style="width:80px;border-radius:18px;box-shadow:0 4px 24px rgba(0,0,0,.12);margin-bottom:20px;">
+  <h1 style="font-family:'Playfair Display',serif;font-size:2rem;margin-bottom:8px;">Bienvenido a <em style="color:var(--green);font-style:normal;">FamilyApp</em></h1>
+  <p style="color:var(--gray);margin-bottom:28px;">Para comenzar, creá el primer usuario administrador de la familia.</p>
+
+  <div class="form-panel" style="text-align:left;margin:0 auto;">
+    <form method="POST" action="/usuarios/crear">
+      <div class="form-group">
+        <label class="form-label">Nombre</label>
+        <input type="text" name="nombre" class="form-control" required autofocus placeholder="Tu nombre">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Contraseña</label>
+        <input type="password" name="clave" class="form-control" required minlength="4">
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Fecha de nacimiento</label>
+          <input type="date" name="nacimiento" class="form-control" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Parentesco</label>
+          <select name="parentesco" class="form-control" required>
+            <option value="">—</option>
+            <option>Padre</option>
+            <option>Madre</option>
+            <option>Otro</option>
+          </select>
+        </div>
+      </div>
+      <button type="submit" class="btn btn-primary" style="width:100%;justify-content:center;padding:11px;">
+        Crear administrador →
+      </button>
+    </form>
+  </div>
+</div>
+
+</body>
+</html>

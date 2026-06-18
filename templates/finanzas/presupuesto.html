@@ -1,0 +1,86 @@
+{% extends "sistema/base.html" %}
+{% block titulo %}Presupuesto por rubros{% endblock %}
+{% block titulo_pagina %}📊 Presupuesto{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h1 class="page-title">📊 Presupuesto por porcentajes</h1>
+  <a href="/finanzas" class="btn btn-ghost">← Volver</a>
+</div>
+
+<!-- Total actual -->
+<div class="card" style="margin-bottom:14px;padding:12px 16px;display:flex;align-items:center;gap:12px;">
+  <span style="font-size:.85rem;color:var(--gray);">Total asignado:</span>
+  <span id="total-pct" style="font-size:1.1rem;font-weight:700;
+        color:{% if total_pct > 100 %}#e53935{% else %}var(--forest){% endif %};">
+    {{ total_pct }}%
+  </span>
+  <span style="font-size:.8rem;color:var(--gray);">/ 100% — restante: <span id="restante">{{ 100 - total_pct }}</span>%</span>
+</div>
+
+{% if rubros %}
+<div class="card" style="padding:0;overflow:hidden;margin-bottom:16px;">
+  <table style="width:100%;border-collapse:collapse;font-size:.85rem;">
+    <thead>
+      <tr style="background:var(--cream);font-size:.75rem;text-transform:uppercase;color:var(--gray);">
+        <th style="padding:10px 14px;text-align:left;">Rubro</th>
+        <th style="padding:10px 14px;text-align:center;">% Objetivo</th>
+        <th style="padding:10px 14px;text-align:center;">Acciones</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for r in rubros %}
+      <tr style="border-bottom:1px solid var(--cream-dark);">
+        <td style="padding:10px 14px;display:flex;align-items:center;gap:8px;">
+          <span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:{{ r.color }};flex-shrink:0;"></span>
+          {{ r.nombre }}
+        </td>
+        <td style="padding:10px 14px;text-align:center;font-weight:600;">{{ r.porcentaje_objetivo }}%</td>
+        <td style="padding:8px 14px;text-align:center;">
+          <form method="post" style="display:inline;">
+            <input type="hidden" name="accion" value="eliminar">
+            <input type="hidden" name="id" value="{{ r.id }}">
+            <button class="btn btn-ghost" style="font-size:.75rem;padding:3px 8px;"
+                    onclick="return confirm('¿Desactivar rubro?')">🗑️</button>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+
+<!-- Agregar rubro -->
+<div class="card" style="max-width:420px;">
+  <h3 style="font-size:.9rem;margin-bottom:14px;">➕ Agregar rubro</h3>
+  <form method="post" id="form-rubro">
+    <input type="hidden" name="accion" value="agregar">
+    <div class="form-group">
+      <label class="form-label">Nombre</label>
+      <input type="text" name="nombre" class="form-control" placeholder="Alimentación" required>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+      <div class="form-group">
+        <label class="form-label">Color</label>
+        <input type="color" name="color" value="#2E86AB" class="form-control" style="height:38px;padding:2px;">
+      </div>
+      <div class="form-group">
+        <label class="form-label">% Objetivo</label>
+        <input type="number" name="porcentaje" class="form-control" step="0.5" min="0" max="100"
+               value="0" oninput="actualizarTotal(this.value)">
+      </div>
+    </div>
+    <button class="btn btn-primary" style="width:100%;">Guardar rubro</button>
+  </form>
+</div>
+
+<script>
+var totalActual = {{ total_pct }};
+function actualizarTotal(nuevo) {
+  var t = totalActual + parseFloat(nuevo || 0);
+  document.getElementById('total-pct').textContent = t.toFixed(1) + '%';
+  document.getElementById('restante').textContent = (100 - t).toFixed(1);
+  document.getElementById('total-pct').style.color = t > 100 ? '#e53935' : 'var(--forest)';
+}
+</script>
+{% endblock %}

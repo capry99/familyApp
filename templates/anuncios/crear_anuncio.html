@@ -1,0 +1,26 @@
+{% extends 'sistema/base.html' %}
+{% block titulo %}Crear anuncio{% endblock %}
+{% block titulo_pagina %}Nuevo anuncio{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div class="page-title">📢 Crear anuncio de prueba</div>
+  <a href="/anuncios/stats" class="btn btn-outline">← Stats</a>
+</div>
+<div style="background:var(--white);border:1.5px solid var(--cream-dark);border-radius:var(--radius);padding:20px;max-width:500px;box-shadow:var(--shadow);">
+  <form method="POST">
+    <div class="form-group"><label class="form-label">Título</label>
+      <input type="text" name="titulo" class="form-control" required></div>
+    <div class="form-group"><label class="form-label">Contenido</label>
+      <textarea name="contenido" class="form-control" rows="3" required></textarea></div>
+    <div class="form-group"><label class="form-label">Formato</label>
+      <select name="formato" class="form-control">
+        <option value="intersticial">Intersticial (entre módulos)</option>
+        <option value="banner">Banner</option>
+        <option value="post_tarea">Post tarea</option>
+      </select></div>
+    <div class="form-group"><label class="form-label">URL destino (opcional)</label>
+      <input type="url" name="url_destino" class="form-control" placeholder="https://..."></div>
+    <button type="submit" class="btn btn-primary" style="width:100%;">Crear anuncio</button>
+  </form>
+</div>
+{% endblock %}

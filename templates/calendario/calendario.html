@@ -1,0 +1,572 @@
+{% extends 'sistema/base.html' %}
+{% block titulo %}Agenda — FamilyApp{% endblock %}
+{% block titulo_pagina %}Agenda{% endblock %}
+
+{% block content %}
+
+{# ═══════════════════════════════════
+PRÓXIMOS CUMPLEAÑOS — carrusel
+═══════════════════════════════════ #}
+<div style="margin-bottom:24px; display:flex; flex-direction:column; align-items:center;">
+  <h2
+    style="font-size:.78rem;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--gray);margin-bottom:12px; text-align:center; width:100%;">
+    🎂 Próximos cumpleaños</h2>
+  <div style="position:relative; width:100%; max-width:800px;">
+    <button onclick="scrollCumples(-1)" style="position:absolute;left:-15px;top:50%;transform:translateY(-50%);
+            z-index:2;background:var(--white);border:1.5px solid var(--cream-dark);border-radius:50%;
+            width:32px;height:32px;cursor:pointer;font-size:.9rem;display:flex;align-items:center;justify-content:center;
+            box-shadow:var(--shadow); transition: all 0.2s;">◀</button>
+    <div id="cumples-track"
+      style="display:flex;gap:12px;overflow:hidden;scroll-behavior:smooth;padding:4px 32px; justify-content: flex-start;">
+      {% if cumples %}
+      {% for c in cumples %}
+      <div style="flex:0 0 calc(33.33% - 8px);min-width:110px;background:var(--white);
+                    border:1.5px solid var(--cream-dark);border-radius:var(--radius-sm);
+                    padding:12px 14px;box-shadow:var(--shadow);text-align:center;flex-shrink:0;">
+        <div style="font-size:1.6rem; margin-bottom: 4px;">🎂</div>
+        <div style="font-weight:600;font-size:.85rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{
+          c.nombre }}</div>
+        <div style="font-size:.75rem;color:var(--terra);font-weight:600; margin: 2px 0;">{{ c.fecha }}</div>
+        <div style="font-size:.7rem;color:var(--gray);">
+          {% if c.dias == 0 %}¡Hoy! 🎉
+          {% elif c.dias == 1 %}¡Mañana!
+          {% else %}en {{ c.dias }}d{% endif %}
+        </div>
+      </div>
+      {% endfor %}
+      {% else %}
+      <div
+        style="width:100%; padding:16px;font-size:.85rem;color:var(--gray);text-align:center;background:var(--white);border:1.5px solid var(--cream-dark);border-radius:var(--radius-sm);">
+        Sin cumpleaños próximos.</div>
+      {% endif %}
+    </div>
+    <button onclick="scrollCumples(1)" style="position:absolute;right:-15px;top:50%;transform:translateY(-50%);
+            z-index:2;background:var(--white);border:1.5px solid var(--cream-dark);border-radius:50%;
+            width:32px;height:32px;cursor:pointer;font-size:.9rem;display:flex;align-items:center;justify-content:center;
+            box-shadow:var(--shadow); transition: all 0.2s;">▶</button>
+  </div>
+</div>
+
+{# ═══════════════════════════════════
+NAVEGACIÓN DE FECHA + FILTRO
+═══════════════════════════════════ #}
+<div style="display:flex;gap:6px;margin-bottom:12px;align-items:center;flex-wrap:wrap;">
+  <a href="/calendario?vista=mes&mes={{ filtro_mes }}&usuario={{ filtro_usuario }}&tipo={{ filtro_tipo }}"
+    style="padding:6px 16px;border-radius:20px;font-size:.8rem;font-weight:600;text-decoration:none;
+            {% if vista == 'mes' %}background:var(--accent,#4361ee);color:#fff;box-shadow:var(--shadow);{% else %}background:var(--white);border:1.5px solid var(--cream-dark);color:var(--text);{% endif %}">
+    📅 Mes
+  </a>
+  <a href="/calendario?vista=semana&dia={{ hoy }}&usuario={{ filtro_usuario }}&tipo={{ filtro_tipo }}"
+    style="padding:6px 16px;border-radius:20px;font-size:.8rem;font-weight:600;text-decoration:none;
+            {% if vista == 'semana' %}background:var(--accent,#4361ee);color:#fff;box-shadow:var(--shadow);{% else %}background:var(--white);border:1.5px solid var(--cream-dark);color:var(--text);{% endif %}">
+    📆 Semana
+  </a>
+  <a href="/calendario?vista=dia&dia={{ filtro_dia or hoy }}&usuario={{ filtro_usuario }}&tipo={{ filtro_tipo }}"
+    style="padding:6px 16px;border-radius:20px;font-size:.8rem;font-weight:600;text-decoration:none;
+            {% if vista == 'dia' %}background:var(--accent,#4361ee);color:#fff;box-shadow:var(--shadow);{% else %}background:var(--white);border:1.5px solid var(--cream-dark);color:var(--text);{% endif %}">
+    🗓 Día
+  </a>
+</div>
+
+<div style="background:var(--white);border:1.5px solid var(--cream-dark);border-radius:var(--radius);
+            padding:14px 16px;margin-bottom:16px;box-shadow:var(--shadow);">
+  <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+
+    {% if vista == 'mes' %}
+    <a href="/calendario?vista=mes&mes={{ mes_anterior }}&usuario={{ filtro_usuario }}&tipo={{ filtro_tipo }}" style="width:32px;height:32px;display:flex;align-items:center;justify-content:center;
+              background:var(--cream);border-radius:50%;text-decoration:none;font-size:.9rem;color:var(--text);">◀</a>
+    <span style="font-weight:700;font-size:.95rem;flex:1;text-align:center;letter-spacing:0.3px;">📅 {{ nombre_mes
+      }}</span>
+    <a href="/calendario?vista=mes&mes={{ mes_siguiente }}&usuario={{ filtro_usuario }}&tipo={{ filtro_tipo }}" style="width:32px;height:32px;display:flex;align-items:center;justify-content:center;
+              background:var(--cream);border-radius:50%;text-decoration:none;font-size:.9rem;color:var(--text);">▶</a>
+
+    {% elif vista == 'semana' %}
+    <a href="/calendario?vista=semana&dia={{ dia_ant }}&usuario={{ filtro_usuario }}&tipo={{ filtro_tipo }}" style="width:32px;height:32px;display:flex;align-items:center;justify-content:center;
+              background:var(--cream);border-radius:50%;text-decoration:none;font-size:.9rem;color:var(--text);">◀</a>
+    <span style="font-weight:700;font-size:.95rem;flex:1;text-align:center;">
+      📆 Semana del {{ dias_semana[0].strftime('%d/%m') if dias_semana else '' }} al {{
+      dias_semana[-1].strftime('%d/%m/%Y') if dias_semana else '' }}
+    </span>
+    <a href="/calendario?vista=semana&dia={{ dia_sig }}&usuario={{ filtro_usuario }}&tipo={{ filtro_tipo }}" style="width:32px;height:32px;display:flex;align-items:center;justify-content:center;
+              background:var(--cream);border-radius:50%;text-decoration:none;font-size:.9rem;color:var(--text);">▶</a>
+
+    {% else %}
+    <a href="/calendario?vista=dia&dia={{ dia_ant }}&usuario={{ filtro_usuario }}&tipo={{ filtro_tipo }}" style="width:32px;height:32px;display:flex;align-items:center;justify-content:center;
+              background:var(--cream);border-radius:50%;text-decoration:none;font-size:.9rem;color:var(--text);">◀</a>
+    <span style="font-weight:700;font-size:.95rem;flex:1;text-align:center;">
+      🗓 {{ filtro_dia | replace('-', '/') if filtro_dia else hoy }}
+      {% if filtro_dia == hoy %}<span
+        style="font-size:.72rem;color:var(--white);background:var(--accent);padding:2px 6px;border-radius:4px;margin-left:6px;">HOY</span>{%
+      endif %}
+    </span>
+    <a href="/calendario?vista=dia&dia={{ dia_sig }}&usuario={{ filtro_usuario }}&tipo={{ filtro_tipo }}" style="width:32px;height:32px;display:flex;align-items:center;justify-content:center;
+              background:var(--cream);border-radius:50%;text-decoration:none;font-size:.9rem;color:var(--text);">▶</a>
+    {% endif %}
+
+    <form method="GET" action="/calendario" style="display:flex;gap:8px;align-items:center;margin-left:auto;">
+      <input type="hidden" name="vista" value="{{ vista }}">
+      <input type="hidden" name="mes" value="{{ filtro_mes }}">
+      {% if filtro_dia %}<input type="hidden" name="dia" value="{{ filtro_dia }}">{% endif %}
+      <input type="hidden" name="tipo" value="{{ filtro_tipo }}">
+      {% if usuario_logueado.es_admin %}
+      <select name="usuario" class="form-control"
+        style="font-size:.8rem;padding:6px 10px;height:34px;border-radius:var(--radius-sm);border:1.5px solid var(--cream-dark);">
+        <option value="">👨‍👩‍👧‍👦 Toda la Familia</option>
+        {% for m in miembros %}
+        <option value="{{ m.id }}" {% if filtro_usuario|string==m.id|string %}selected{% endif %}>{{ m.nombre }}
+        </option>
+        {% endfor %}
+      </select>
+      {% endif %}
+      <button type="submit" style="height:34px;padding:0 14px;background:var(--cream);border:1.5px solid var(--cream-dark);
+              border-radius:var(--radius-sm);cursor:pointer;font-size:.8rem;font-weight:600;">Filtrar</button>
+    </form>
+  </div>
+</div>
+
+{# ── Vista Semana ── #}
+{% if vista == 'semana' and dias_semana %}
+<div style="overflow-x:auto;margin-bottom:16px;">
+  <table style="width:100%;border-collapse:collapse;min-width:600px;">
+    <thead>
+      <tr>
+        {% for d in dias_semana %}
+        <th
+          style="padding:10px 6px;text-align:center;font-size:.8rem;font-weight:700;
+                   background:{% if d.isoformat() == hoy %}var(--accent,#4361ee){% else %}var(--cream){% endif %};
+                   color:{% if d.isoformat() == hoy %}#fff{% else %}var(--text){% endif %};
+                   border:1px solid var(--cream-dark); border-radius: {% if loop.first %}6px 0 0 0{% elif loop.last %}0 6px 0 0{% else %}0{% endif %};">
+          <a href="/calendario?vista=dia&dia={{ d.isoformat() }}" style="text-decoration:none;color:inherit;">
+            {{ ['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'][loop.index0] }}<br>
+            <span style="font-size:1rem;display:inline-block;margin-top:2px;">{{ d.strftime('%d') }}</span>
+          </a>
+        </th>
+        {% endfor %}
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        {% for d in dias_semana %}
+        <td style="vertical-align:top;padding:6px;border:1px solid var(--cream-dark);
+                    height:100px;width:14.28%;overflow:hidden;font-size:.75rem;background:var(--white);">
+          <div style="display:flex;flex-direction:column;gap:4px;height:100%;overflow:hidden;">
+            {% for ev in eventos if ev.fecha == d.isoformat() %}
+            <div
+              style="background:{{ ev.color or '#6c8ebf' }}15;border-left:4px solid {{ ev.color or '#6c8ebf' }};
+                      border-radius:4px;padding:4px 6px;font-size:.7rem;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex-shrink:0;">
+              {% if ev.hora %}<span style="font-weight:700;color:var(--text);">{{ ev.hora[:5] }}</span> {% endif %}
+              {{ ev.descripcion | truncate(22) }}
+            </div>
+            {% endfor %}
+          </div>
+        </td>
+        {% endfor %}
+      </tr>
+    </tbody>
+  </table>
+</div>
+{% elif vista == 'dia' %}
+{# ── Vista Día ── #}
+<div style="background:var(--white);border:1.5px solid var(--cream-dark);border-radius:var(--radius);
+            padding:16px;margin-bottom:20px;box-shadow:var(--shadow);">
+  {% if eventos %}
+  {% for ev in eventos %}
+  <div style="display:flex;align-items:flex-start;gap:16px;padding:12px 0;
+                border-bottom:{{ '1px solid var(--cream-dark)' if not loop.last else 'none' }};">
+    <div style="min-width:45px;text-align:right;font-size:.85rem;font-weight:700;
+                  color:{{ ev.color or '#6c8ebf' }}; padding-top:2px;">
+      {{ ev.hora[:5] if ev.hora else 'Todo el día' }}
+    </div>
+    <div style="flex:1;">
+      <div style="font-weight:600;font-size:.95rem;margin-bottom:2px;">{{ ev.descripcion }}</div>
+      <div style="font-size:.8rem;color:var(--gray);display:flex;align-items:center;gap:6px;">
+        <span style="background:var(--cream);padding:2px 6px;border-radius:4px;">{{ ev.tipo | capitalize }}</span>
+        {% if ev.nombre_usuario %} • 👤 {{ ev.nombre_usuario }}{% endif %}
+        {% if ev.hora_fin %} • 🏁 hasta {{ ev.hora_fin[:5] }}{% endif %}
+      </div>
+    </div>
+    <span
+      style="background:{{ ev.color or '#6c8ebf' }};width:12px;height:12px;
+                   border-radius:50%;flex-shrink:0;margin-top:6px;box-shadow: 0 0 0 3px {{ ev.color or '#6c8ebf' }}33;"></span>
+  </div>
+  {% endfor %}
+  {% else %}
+  <div style="text-align:center;padding:32px 0;">
+    <div style="font-size:2rem;margin-bottom:8px;opacity:0.5;">🍃</div>
+    <p style="color:var(--gray);font-size:.9rem;margin:0;">No hay eventos programados para este día</p>
+  </div>
+  {% endif %}
+</div>
+{% endif %}
+
+{# ── Controles Inferiores ── #}
+<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;flex-wrap:wrap;gap:12px;">
+  <form method="GET" action="/calendario" style="display:flex;align-items:center;gap:8px;margin:0;">
+    <input type="hidden" name="mes" value="{{ filtro_mes }}">
+    <input type="hidden" name="usuario" value="{{ filtro_usuario }}">
+    <input type="hidden" name="tipo" value="{{ filtro_tipo }}">
+    <label
+      style="display:flex;align-items:center;gap:6px;font-size:.85rem;cursor:pointer;background:var(--white);padding:6px 12px;border-radius:20px;border:1px solid var(--cream-dark);">
+      <input type="checkbox" name="pasados" value="1" {% if mostrar_pasados %}checked{% endif %}
+        onchange="this.form.submit()" style="accent-color: var(--accent);">
+      <span style="font-weight:500;">🕐 Mostrar pasados</span>
+    </label>
+  </form>
+  <a href="/calendario/config_notificaciones" class="btn btn-ghost"
+    style="font-size:.85rem;padding:6px 14px;border-radius:20px;background:var(--cream);">
+    🔔 Config. notificaciones
+  </a>
+</div>
+
+<div id="notif-banner" style="display:none;background:#e8f4fd;border:1px solid #90caf9;border-radius:var(--radius);
+     padding:12px 16px;margin-bottom:16px;font-size:.85rem;align-items:center;gap:12px;box-shadow:var(--shadow);">
+  <span style="flex:1;font-weight:500;color:#1565c0;">📲 ¿Querés recibir alertas de tus eventos en este
+    dispositivo?</span>
+  <button onclick="activarNotifNativas()" class="btn btn-primary" style="padding:6px 16px;font-size:.8rem;">Activar
+    alertas</button>
+  <button onclick="cerrarBanner()" class="btn btn-ghost" style="padding:6px 12px;font-size:.8rem;color:#555;">Ahora
+    no</button>
+</div>
+
+
+{# ═══════════════════════════════════
+EVENTOS DEL DÍA ACTUAL (Lista resumen)
+═══════════════════════════════════ #}
+<div style="background:var(--white);border:1.5px solid var(--cream-dark);border-radius:var(--radius);
+            padding:16px;margin-bottom:16px;box-shadow:var(--shadow);">
+  <div style="font-size:.8rem;font-weight:700;text-transform:uppercase;letter-spacing:.5px;
+              color:var(--gray);margin-bottom:12px;border-bottom:2px solid var(--cream);padding-bottom:6px;">
+    🎯 Resumen de Hoy — {{ fecha_actual }}
+  </div>
+
+  {% if eventos %}
+  {% set hoy_eventos = eventos | selectattr('fecha','equalto', hoy) | list %}
+  {% if hoy_eventos %}
+  <div style="display:flex;flex-direction:column;gap:8px;">
+    {% for ev in hoy_eventos %}
+    <div style="display:flex;align-items:center;gap:10px;padding:8px 10px;background:var(--cream);border-radius:6px;">
+      <span
+        style="display:inline-block;width:10px;height:10px;border-radius:50%;background:{{ ev.color or '#6c8ebf' }};flex-shrink:0;"></span>
+      {% if ev.hora %}<span style="font-size:.8rem;font-weight:700;color:var(--text);min-width:42px;">{{ ev.hora
+        }}</span>{% endif %}
+      <span style="font-size:.9rem;flex:1;font-weight:500;">{{ ev.descripcion }}</span>
+      {% if ev.nombre_usuario %}<span
+        style="font-size:.75rem;color:var(--gray);background:#fff;padding:2px 6px;border-radius:4px;">{{
+        ev.nombre_usuario }}</span>{% endif %}
+      <div style="display:flex;gap:6px;margin-left:auto;">
+        <form method="POST" action="/calendario/evento/{{ ev.id }}/crear_tarea" style="margin:0;">
+          <button type="submit" title="Crear tarea"
+            style="background:#fff;border:1px solid var(--cream-dark);
+                    border-radius:4px;cursor:pointer;color:var(--gray);font-size:.8rem;padding:4px 8px;transition:0.2s;">📋</button>
+        </form>
+        <form method="POST" action="/calendario/eliminar/{{ ev.id }}" onsubmit="return confirm('¿Eliminar?')"
+          style="margin:0;">
+          <button type="submit" title="Eliminar"
+            style="background:#fff;border:1px solid var(--cream-dark);
+                    border-radius:4px;cursor:pointer;color:var(--terra);font-size:.8rem;padding:4px 8px;transition:0.2s;">🗑</button>
+        </form>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div style="text-align:center;color:var(--gray);font-size:.85rem;padding:12px 0;">Sin eventos programados para hoy 🌿
+  </div>
+  {% endif %}
+  {% else %}
+  <div style="text-align:center;color:var(--gray);font-size:.85rem;padding:12px 0;">No hay eventos en este mes.</div>
+  {% endif %}
+
+  {# Resto de eventos del mes #}
+  {% if eventos %}
+  {% set otros = eventos | rejectattr('fecha','equalto', hoy) | list %}
+  {% if otros %}
+  <div style="margin-top:16px;border-top:1px dashed var(--cream-dark);padding-top:12px;">
+    <div style="font-size:.75rem;font-weight:700;text-transform:uppercase;color:var(--gray);margin-bottom:8px;">🔜
+      Próximamente</div>
+    <div style="display:flex;flex-direction:column;gap:6px;">
+      {% set fecha_ant = namespace(val='') %}
+      {% for ev in otros %}
+      {% if ev.fecha != fecha_ant.val %}
+      {% set fecha_ant.val = ev.fecha %}
+      <div
+        style="font-size:.75rem;font-weight:700;color:var(--accent);margin:8px 0 2px;text-transform:uppercase;border-bottom:1px solid var(--cream);padding-bottom:2px;">
+        {{ ev.fecha }}</div>
+      {% endif %}
+      <div
+        style="display:flex;align-items:center;gap:10px;padding:4px 8px;border-radius:4px; transition:background 0.2s;"
+        onmouseover="this.style.background='var(--cream)'" onmouseout="this.style.background='transparent'">
+        <span
+          style="width:8px;height:8px;border-radius:50%;background:{{ ev.color or '#6c8ebf' }};flex-shrink:0;"></span>
+        {% if ev.hora %}<span style="font-size:.8rem;color:var(--gray);min-width:40px;font-weight:600;">{{ ev.hora
+          }}</span>{% endif %}
+        <span style="font-size:.85rem;flex:1;">{{ ev.descripcion }}</span>
+        {% if ev.nombre_usuario %}<span style="font-size:.75rem;color:var(--gray);">{{ ev.nombre_usuario }}</span>{%
+        endif %}
+        <form method="POST" action="/calendario/eliminar/{{ ev.id }}" onsubmit="return confirm('¿Eliminar?')"
+          style="margin:0;">
+          <button type="submit"
+            style="background:none;border:none;cursor:pointer;color:var(--gray);font-size:.85rem;padding:2px;opacity:0.6;transition:opacity 0.2s;"
+            onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='0.6'">🗑</button>
+        </form>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}{% endif %}
+</div>
+
+{# ═══════════════════════════════════
+NUEVO EVENTO (Rediseñado y Compacto)
+═══════════════════════════════════ #}
+<details
+  style="background:var(--white);border:1.5px solid var(--cream-dark);border-radius:var(--radius);margin-bottom:12px;box-shadow:var(--shadow); transition: all 0.3s;">
+  <summary style="padding:14px 16px;cursor:pointer;font-weight:700;font-size:.9rem;list-style:none;
+                  display:flex;align-items:center;gap:10px; background:var(--cream); border-radius:var(--radius);">
+    <span
+      style="background:var(--accent);color:#fff;width:24px;height:24px;display:flex;align-items:center;justify-content:center;border-radius:50%;font-size:.8rem;">➕</span>
+    Añadir Nuevo Evento
+  </summary>
+  <div style="padding:16px; border-top:1px solid var(--cream-dark);">
+    <form method="POST" action="/calendario/agregar" id="form-evento">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px;">
+        <div class="form-group" style="margin:0;">
+          <label class="form-label"
+            style="font-size:.8rem;color:var(--gray);margin-bottom:4px;display:block;">Para</label>
+          <select name="usuario_id" class="form-control"
+            style="width:100%;padding:8px;border-radius:4px;border:1px solid #ccc;">
+            <option value="">👨‍👩‍👧‍👦 Toda la familia</option>
+            {% for m in miembros %}<option value="{{ m.id }}">{{ m.nombre }}</option>{% endfor %}
+          </select>
+        </div>
+        <div class="form-group" style="margin:0;">
+          <label class="form-label"
+            style="font-size:.8rem;color:var(--gray);margin-bottom:4px;display:block;">Tipo</label>
+          <select name="tipo" class="form-control" id="tipo-select" onchange="onTipoChange(this.value)"
+            style="width:100%;padding:8px;border-radius:4px;border:1px solid #ccc;">
+            <option value="evento">🎉 Evento</option>
+            <option value="escuela">🎒 Escuela</option>
+            <option value="reunion">🤝 Reunión</option>
+            <option value="medico">🩺 Médico</option>
+            <option value="actividad">⚽ Actividad</option>
+            <option value="cumpleanos">🎂 Cumpleaños externo</option>
+            <option value="otro">📌 Otro</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-group" style="margin-bottom:12px;">
+        <label class="form-label"
+          style="font-size:.8rem;color:var(--gray);margin-bottom:4px;display:block;">Descripción</label>
+        <input type="text" name="descripcion" class="form-control" required
+          placeholder="Ej: Reunión de padres, cumple de Ana..."
+          style="width:100%;padding:8px;border-radius:4px;border:1px solid #ccc;">
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-bottom:12px;">
+        <div class="form-group" style="margin:0;">
+          <label class="form-label"
+            style="font-size:.8rem;color:var(--gray);margin-bottom:4px;display:block;">Fecha</label>
+          <input type="date" name="fecha" class="form-control" required value="{{ hoy }}"
+            style="width:100%;padding:8px;border-radius:4px;border:1px solid #ccc;">
+        </div>
+        <div class="form-group" style="margin:0;">
+          <label class="form-label"
+            style="font-size:.8rem;color:var(--gray);margin-bottom:4px;display:block;">Desde</label>
+          <input type="time" name="hora" class="form-control"
+            style="width:100%;padding:8px;border-radius:4px;border:1px solid #ccc;">
+        </div>
+        <div class="form-group" style="margin:0;">
+          <label class="form-label"
+            style="font-size:.8rem;color:var(--gray);margin-bottom:4px;display:block;">Hasta</label>
+          <input type="time" name="hora_fin" class="form-control"
+            style="width:100%;padding:8px;border-radius:4px;border:1px solid #ccc;">
+        </div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px;">
+        <div class="form-group" style="margin:0;">
+          <label class="form-label"
+            style="font-size:.8rem;color:var(--gray);margin-bottom:4px;display:block;">Repetir</label>
+          <select name="recurrencia" class="form-control"
+            style="width:100%;padding:8px;border-radius:4px;border:1px solid #ccc;">
+            <option value="ninguna">No repetir</option>
+            <option value="semanal">Semanal</option>
+            <option value="quincenal">Quincenal</option>
+            <option value="mensual">Mensual</option>
+          </select>
+        </div>
+        <div class="form-group" style="margin:0;">
+          <label class="form-label"
+            style="font-size:.8rem;color:var(--gray);margin-bottom:4px;display:block;">Color</label>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;padding-top:4px;">
+            {% for col in ['#6c8ebf','#82b366','#d6b656','#ae4132','#9673a6','#a0a0a0'] %}
+            <label style="cursor:pointer;">
+              <input type="radio" name="color" value="{{ col }}" {% if col=='#6c8ebf' %}checked{% endif %}
+                style="display:none;">
+              <span
+                onclick="this.parentNode.querySelector('input').checked=true;document.querySelectorAll('.color-dot').forEach(d=>d.style.outline='none');this.style.outline='2px solid var(--text)'"
+                class="color-dot"
+                style="display:inline-block;width:22px;height:22px;border-radius:50%;background:{{ col }};cursor:pointer; {% if col=='#6c8ebf' %}outline: 2px solid var(--text);{% endif %}"></span>
+            </label>{% endfor %}
+          </div>
+        </div>
+      </div>
+
+      {# Crear tarea asociada #}
+      <div style="background:#f9fafb;border:1px solid #e5e7eb;border-radius:6px;padding:12px;margin-bottom:16px;">
+        <label
+          style="display:flex;align-items:center;gap:8px;font-size:.85rem;cursor:pointer;font-weight:600;color:var(--text);">
+          <input type="checkbox" name="crear_tarea" value="1" style="width:16px;height:16px;accent-color:var(--accent);"
+            onchange="document.getElementById('tarea-extra').style.display=this.checked?'grid':'none'">
+          📋 También crear como tarea asociada
+        </label>
+        <div id="tarea-extra"
+          style="display:none;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px;padding-top:12px;border-top:1px dashed #e5e7eb;">
+          <div class="form-group" style="margin:0;">
+            <label class="form-label" style="font-size:.8rem;color:var(--gray);margin-bottom:4px;display:block;">Asignar
+              a</label>
+            <select name="tarea_asignado" class="form-control"
+              style="width:100%;padding:6px;border-radius:4px;border:1px solid #ccc;">
+              {% for m in miembros %}<option value="{{ m.id }}">{{ m.nombre }}</option>{% endfor %}
+            </select>
+          </div>
+          <div class="form-group" style="margin:0;">
+            <label class="form-label"
+              style="font-size:.8rem;color:var(--gray);margin-bottom:4px;display:block;">Prioridad</label>
+            <select name="tarea_prioridad" class="form-control"
+              style="width:100%;padding:6px;border-radius:4px;border:1px solid #ccc;">
+              <option value="alta">🔴 Alta</option>
+              <option value="media" selected>🟡 Media</option>
+              <option value="baja">🟢 Baja</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <button type="submit" class="btn btn-primary"
+        style="width:100%;padding:10px;font-weight:600;font-size:.9rem;border-radius:6px;background:var(--accent,#4361ee);color:#fff;border:none;cursor:pointer;"
+        id="btn-submit">
+        Agregar evento
+      </button>
+    </form>
+  </div>
+</details>
+
+{# ═══════════════════════════════════
+GRILLA DE ACCESOS RÁPIDOS (Lado a lado)
+═══════════════════════════════════ #}
+<div
+  style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; margin-bottom: 20px;">
+
+  {# — TAREAS — #}
+  <details
+    style="background:var(--white);border:1.5px solid var(--cream-dark);border-radius:var(--radius);box-shadow:var(--shadow); height: 100%; display: flex; flex-direction: column;"
+    open>
+    <summary
+      style="padding:14px 16px;cursor:pointer;font-weight:700;font-size:.9rem;list-style:none;display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--cream-dark);">
+      <span style="font-size:1.1rem;">📝</span> Tareas rápidas
+    </summary>
+    <div style="padding:16px; flex: 1; display: flex; flex-direction: column; justify-content: space-between;">
+      <p style="font-size:.85rem;color:var(--gray);margin:0 0 16px;line-height:1.4;">Acceso rápido para revisar
+        pendientes. Para la gestión completa utilizá el módulo principal.</p>
+      <a href="/tareas" class="btn btn-outline"
+        style="display:block;width:100%;text-align:center;padding:8px;border:1.5px solid var(--cream-dark);border-radius:6px;text-decoration:none;color:var(--text);font-weight:600;transition:0.2s;"
+        onmouseover="this.style.background='var(--cream)'" onmouseout="this.style.background='transparent'">
+        Ir a Tareas →
+      </a>
+    </div>
+  </details>
+
+  {# — OBJETIVOS — #}
+  <details
+    style="background:var(--white);border:1.5px solid var(--cream-dark);border-radius:var(--radius);box-shadow:var(--shadow); height: 100%; display: flex; flex-direction: column;"
+    open>
+    <summary
+      style="padding:14px 16px;cursor:pointer;font-weight:700;font-size:.9rem;list-style:none;display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--cream-dark);">
+      <span style="font-size:1.1rem;">🎯</span> Objetivos
+    </summary>
+    <div style="padding:16px; flex: 1; display: flex; flex-direction: column; justify-content: space-between;">
+      <p style="font-size:.85rem;color:var(--gray);margin:0 0 16px;line-height:1.4;">Revisá el progreso de las metas
+        familiares o crea nuevos hitos para esta semana.</p>
+      <a href="/objetivos" class="btn btn-outline"
+        style="display:block;width:100%;text-align:center;padding:8px;border:1.5px solid var(--cream-dark);border-radius:6px;text-decoration:none;color:var(--text);font-weight:600;transition:0.2s;"
+        onmouseover="this.style.background='var(--cream)'" onmouseout="this.style.background='transparent'">
+        Ir a Objetivos →
+      </a>
+    </div>
+  </details>
+
+</div>
+
+<style>
+  .ev-pasado {
+    opacity: 0.5;
+    filter: grayscale(50%);
+  }
+
+  .ev-pasado::after {
+    content: " 🕐";
+    font-size: .75rem;
+    opacity: 0.8;
+  }
+
+  details summary::-webkit-details-marker {
+    display: none;
+  }
+</style>
+
+<script>
+  // Marcar eventos pasados con opacidad
+  (function () {
+    var hoy = "{{ hoy }}";
+    document.querySelectorAll('[data-fecha]').forEach(function (el) {
+      if (el.dataset.fecha < hoy) el.classList.add('ev-pasado');
+    });
+  })();
+
+  // Notificaciones nativas — solo mostrar banner una vez por sesión
+  (function () {
+    if (!("Notification" in window)) return;
+    if (Notification.permission === 'granted') { mostrarNotifNativas(); return; }
+    if (sessionStorage.getItem('notif_banner_cerrado')) return;
+    if (Notification.permission === 'default') {
+      var banner = document.getElementById('notif-banner');
+      if (banner) banner.style.display = 'flex';
+    }
+  })();
+
+  function cerrarBanner() {
+    sessionStorage.setItem('notif_banner_cerrado', '1');
+    var b = document.getElementById('notif-banner');
+    if (b) b.style.display = 'none';
+  }
+
+  function activarNotifNativas() {
+    Notification.requestPermission().then(function (perm) {
+      if (perm === 'granted') mostrarNotifNativas();
+      cerrarBanner();
+    });
+  }
+
+  function mostrarNotifNativas() {
+    var notifs = {{ notif_lista | tojson
+  }};
+  notifs.forEach(function (n) {
+    if (n.tipo === 'evento' || n.tipo === 'turno_medico') {
+      try { new Notification(n.titulo, { body: n.mensaje }); } catch (e) { }
+    }
+  });
+}
+
+  function scrollCumples(dir) {
+    var t = document.getElementById('cumples-track');
+    t.scrollLeft += dir * 140;
+  }
+  function onTipoChange(val) {
+    var btn = document.getElementById('btn-submit');
+    if (btn) btn.innerHTML = val === 'cumpleanos' ? '🎂 Guardar cumpleaños' : 'Agregar evento';
+  }
+</script>
+
+{% endblock %}

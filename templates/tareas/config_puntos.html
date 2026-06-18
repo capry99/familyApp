@@ -1,0 +1,84 @@
+{% extends "sistema/base.html" %}
+{% block titulo %}Config. Puntos{% endblock %}
+{% block titulo_pagina %}⚙️ Puntos por tarea{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h1 class="page-title">⚙️ Configurar puntos por tarea</h1>
+  <a href="/tareas" class="btn btn-ghost">← Volver</a>
+</div>
+
+<form method="post">
+  <!-- Config global -->
+  <div class="card" style="margin-bottom:16px;padding:16px;">
+    <h3 style="font-size:.9rem;margin-bottom:12px;color:var(--gray);">🌐 Configuración global (default)</h3>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+      <div class="form-group">
+        <label class="form-label">Puntos base</label>
+        <input type="number" name="puntos_global" value="{{ cfg_global.puntos_base }}" min="1" max="100" class="form-control">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Multiplicador</label>
+        <select name="multi_global" class="form-control">
+          {% for v, l in [('0.5','x0.5'),('1.0','x1'),('1.5','x1.5'),('2.0','x2'),('3.0','x3')] %}
+          <option value="{{ v }}" {% if cfg_global.multiplicador|string == v %}selected{% endif %}>{{ l }}</option>
+          {% endfor %}
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <!-- Por tarea -->
+  <div class="card" style="padding:0;overflow:hidden;margin-bottom:16px;">
+    <table style="width:100%;border-collapse:collapse;">
+      <thead>
+        <tr style="background:var(--cream);font-size:.78rem;text-transform:uppercase;letter-spacing:.4px;color:var(--gray);">
+          <th style="padding:10px 14px;text-align:left;">Tarea</th>
+          <th style="padding:10px 14px;text-align:center;">Puntos base</th>
+          <th style="padding:10px 14px;text-align:center;">Multiplicador</th>
+          <th style="padding:10px 14px;text-align:center;">Total</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for t in tareas %}
+        {% set cfg = config_map.get(t.id, {}) %}
+        <tr style="border-bottom:1px solid var(--cream-dark);font-size:.85rem;">
+          <td style="padding:10px 14px;">
+            {{ t.titulo }}
+            {% if t.prioridad == 'alta' %}<span style="font-size:.7rem;background:#fde;color:#c00;border-radius:4px;padding:1px 5px;margin-left:4px;">alta</span>{% endif %}
+          </td>
+          <td style="padding:8px 14px;text-align:center;">
+            <input type="number" name="puntos_{{ t.id }}"
+                   value="{{ cfg.puntos_base if cfg else 10 }}"
+                   min="1" max="100" style="width:60px;text-align:center;"
+                   class="form-control" oninput="calcTotal({{ t.id }})">
+          </td>
+          <td style="padding:8px 14px;text-align:center;">
+            <select name="multi_{{ t.id }}" class="form-control" style="width:80px;" onchange="calcTotal({{ t.id }})">
+              {% for v, l in [('0.5','x0.5'),('1.0','x1'),('1.5','x1.5'),('2.0','x2'),('3.0','x3')] %}
+              <option value="{{ v }}" {% if cfg and cfg.multiplicador|string == v %}selected{% endif %}>{{ l }}</option>
+              {% endfor %}
+            </select>
+          </td>
+          <td style="padding:8px 14px;text-align:center;">
+            <span id="total_{{ t.id }}" style="font-weight:600;background:var(--cream);padding:2px 8px;border-radius:4px;font-size:.8rem;">
+              {{ (cfg.puntos_base * cfg.multiplicador)|int if cfg else 10 }} pts
+            </span>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <button class="btn btn-primary" style="width:100%;">💾 Guardar configuración</button>
+</form>
+
+<script>
+function calcTotal(tid) {
+  var pts  = parseFloat(document.querySelector('[name="puntos_'+tid+'"]').value) || 0;
+  var mul  = parseFloat(document.querySelector('[name="multi_'+tid+'"]').value) || 1;
+  var span = document.getElementById('total_'+tid);
+  if (span) span.textContent = Math.round(pts * mul) + ' pts';
+}
+</script>
+{% endblock %}

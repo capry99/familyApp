@@ -1,0 +1,103 @@
+{% extends "sistema/base.html" %}
+{% block titulo %}Gestión de integrantes{% endblock %}
+{% block titulo_pagina %}👥 Integrantes{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h1 class="page-title">👥 Gestión de integrantes</h1>
+  <a href="/usuarios/agregar" class="btn btn-primary">➕ Agregar</a>
+</div>
+
+<div class="card" style="padding:0;overflow:hidden;">
+  <table style="width:100%;border-collapse:collapse;font-size:.85rem;">
+    <thead>
+      <tr style="background:var(--cream);font-size:.75rem;text-transform:uppercase;color:var(--gray);">
+        <th style="padding:10px 14px;text-align:left;">Integrante</th>
+        <th style="padding:10px 14px;text-align:center;">Rol</th>
+        <th style="padding:10px 14px;text-align:center;">Estado</th>
+        <th style="padding:10px 14px;text-align:center;">Perfil</th>
+        <th style="padding:10px 14px;text-align:center;">Acciones</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for u in integrantes %}
+      <tr style="border-bottom:1px solid var(--cream-dark);{% if u.estado == 'pausado' %}opacity:.6;{% elif u.estado == 'eliminado' %}opacity:.4;background:#fafafa;{% endif %}">
+        <td style="padding:10px 14px;display:flex;align-items:center;gap:10px;">
+          {% if u.avatar_path %}
+          <img src="{{ url_for('static', filename=u.avatar_path) }}"
+               style="width:36px;height:36px;border-radius:50%;object-fit:cover;flex-shrink:0;">
+          {% else %}
+          <div style="width:36px;height:36px;border-radius:50%;background:{{ u.color_avatar or '#2E86AB' }};
+                      display:flex;align-items:center;justify-content:center;
+                      color:#fff;font-weight:700;font-size:.9rem;flex-shrink:0;">
+            {{ u.nombre[0]|upper }}{{ u.emoji_perfil or '' }}
+          </div>
+          {% endif %}
+          <div>
+            <div style="font-weight:600;">{{ u.nombre }}</div>
+            <div style="font-size:.75rem;color:var(--gray);">{{ u.parentesco or '—' }}</div>
+          </div>
+        </td>
+        <td style="padding:10px 14px;text-align:center;">
+          {% if u.es_admin %}<span style="background:#e8f4fd;color:#1976d2;padding:2px 8px;border-radius:4px;font-size:.75rem;">Admin</span>
+          {% else %}<span style="background:var(--cream);padding:2px 8px;border-radius:4px;font-size:.75rem;">Integrante</span>{% endif %}
+        </td>
+        <td style="padding:10px 14px;text-align:center;">
+          {% set estado = u.estado or 'activo' %}
+          {% if estado == 'activo' %}<span style="color:var(--forest);font-size:.8rem;">● Activo</span>
+          {% elif estado == 'pausado' %}<span style="color:#f57c00;font-size:.8rem;">⏸ Pausado</span>
+          {% else %}<span style="color:var(--gray);font-size:.8rem;">✗ Eliminado</span>{% endif %}
+        </td>
+        <td style="padding:10px 14px;text-align:center;font-size:.75rem;color:var(--gray);">
+          {{ u.perfil or '—' }}
+        </td>
+        <td style="padding:8px 14px;text-align:center;">
+          <div style="display:flex;gap:6px;justify-content:center;">
+            <a href="/usuarios/ficha/{{ u.id }}" class="btn btn-ghost" style="font-size:.75rem;padding:3px 8px;">👁 Ficha</a>
+            <a href="/usuarios/admin/editar/{{ u.id }}" class="btn btn-ghost" style="font-size:.75rem;padding:3px 8px;">✏️ Editar</a>
+            {% if u.id != usuario_logueado.id %}
+            <form method="post" action="/usuarios/admin/pausar/{{ u.id }}" style="margin:0;">
+              <button class="btn btn-ghost" style="font-size:.75rem;padding:3px 8px;">
+                {% if estado == 'pausado' %}▶ Activar{% else %}⏸ Pausar{% endif %}
+              </button>
+            </form>
+            <button class="btn btn-ghost" style="font-size:.75rem;padding:3px 8px;color:#e53935;"
+                    onclick="confirmarEliminar('{{ u.id }}', '{{ u.nombre }}')">🗑️ Eliminar</button>
+            {% endif %}
+          </div>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<!-- Modal eliminar -->
+<div id="modal-eliminar" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:9999;
+     align-items:center;justify-content:center;">
+  <div style="background:var(--white);border-radius:12px;padding:24px;max-width:360px;width:90%;margin:auto;">
+    <h3 style="margin-bottom:12px;font-size:1rem;">🗑️ Eliminar integrante</h3>
+    <p style="font-size:.85rem;color:var(--gray);margin-bottom:14px;">
+      Escribí el nombre <strong id="nombre-eliminar"></strong> para confirmar:
+    </p>
+    <form id="form-eliminar" method="post">
+      <input type="text" name="confirmar_nombre" id="input-confirmar" class="form-control" style="margin-bottom:12px;">
+      <div style="display:flex;gap:8px;">
+        <button type="button" onclick="cerrarModal()" class="btn btn-ghost" style="flex:1;">Cancelar</button>
+        <button type="submit" class="btn btn-primary" style="flex:1;background:#e53935;">Eliminar</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+function confirmarEliminar(id, nombre) {
+  document.getElementById('nombre-eliminar').textContent = nombre;
+  document.getElementById('form-eliminar').action = '/usuarios/admin/eliminar/' + id;
+  document.getElementById('input-confirmar').value = '';
+  document.getElementById('modal-eliminar').style.display = 'flex';
+}
+function cerrarModal() {
+  document.getElementById('modal-eliminar').style.display = 'none';
+}
+</script>
+{% endblock %}

@@ -1,0 +1,49 @@
+{% extends 'sistema/base.html' %}
+{% block titulo %}Agenda de {{ miembro.nombre }} — FamilyApp{% endblock %}
+{% block titulo_pagina %}Agenda individual{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="page-title">
+    📅 Agenda de {{ miembro.nombre }}
+  </div>
+  <a href="/calendario" class="btn btn-outline">← Volver</a>
+</div>
+
+{% if eventos %}
+<div style="display:flex;flex-direction:column;gap:5px;">
+  {% set fecha_ant = namespace(val='') %}
+  {% for ev in eventos %}
+    {% if ev.fecha != fecha_ant.val %}
+      {% set fecha_ant.val = ev.fecha %}
+      <div style="font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--gray);margin-top:12px;margin-bottom:3px;padding-left:4px;">
+        {{ ev.fecha | replace('-', '/') }}
+        {% if ev.fecha == hoy %}<span style="background:var(--green);color:#fff;border-radius:4px;padding:1px 7px;font-size:.68rem;margin-left:6px;">HOY</span>{% endif %}
+      </div>
+    {% endif %}
+    <div style="display:flex;align-items:center;gap:10px;padding:10px 14px;background:var(--white);border-radius:var(--radius-sm);box-shadow:var(--shadow);border-left:4px solid {{ ev.color or '#6c8ebf' }};">
+      <div style="flex:1;">
+        {% if ev.hora %}
+        <div style="font-size:.8rem;font-weight:600;color:var(--gray);margin-bottom:2px;">
+          {{ ev.hora }}{% if ev.hora_fin %} – {{ ev.hora_fin }}{% endif %}
+        </div>
+        {% endif %}
+        <div style="font-size:.9rem;font-weight:500;">{{ ev.descripcion }}</div>
+        <div style="font-size:.75rem;color:var(--gray);margin-top:1px;">
+          {% if ev.tipo=='escuela' %}🎒{% elif ev.tipo=='reunion' %}🤝{% elif ev.tipo=='medico' %}🩺{% elif ev.tipo=='actividad' %}⚽{% else %}📌{% endif %}
+          {{ ev.tipo | capitalize }}
+        </div>
+      </div>
+      <form method="POST" action="/calendario/eliminar/{{ ev.id }}" onsubmit="return confirm('¿Eliminar?')">
+        <button type="submit" style="background:none;border:none;cursor:pointer;color:var(--gray);font-size:.85rem;padding:4px 6px;">🗑</button>
+      </form>
+    </div>
+  {% endfor %}
+</div>
+{% else %}
+<div class="alert-empty">
+  <span style="font-size:2rem;">📭</span><br>
+  No hay eventos próximos para {{ miembro.nombre }}.
+</div>
+{% endif %}
+{% endblock %}

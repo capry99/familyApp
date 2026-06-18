@@ -1,0 +1,221 @@
+{% extends "sistema/base.html" %}
+
+{% block titulo %}Config. Cobro{% endblock %}
+
+{% block titulo_pagina %}💰 Configuración de cobro{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1 class="page-title">💰 Configurar ciclos de cobro</h1>
+  <a href="/finanzas" class="btn btn-ghost">← Volver</a>
+</div>
+
+{% if configs %}
+<div class="card" style="padding:0;overflow:hidden;margin-bottom:16px;">
+  <table style="width:100%;border-collapse:collapse;font-size:.85rem;">
+    <thead>
+      <tr style="background:var(--cream);font-size:.75rem;text-transform:uppercase;color:var(--gray);">
+        <th style="padding:10px 14px;text-align:left;">Descripción</th>
+        <th style="padding:10px 14px;text-align:right;">Monto</th>
+        <th style="padding:10px 14px;text-align:center;">Día cobro</th>
+        <th style="padding:10px 14px;text-align:right;">Ahorro</th>
+        <th style="padding:10px 14px;text-align:center;">Próximo cobro</th>
+        <th style="padding:10px 14px;text-align:center;">Acciones</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for c in configs %}
+      <tr style="border-bottom:1px solid var(--cream-dark);">
+        <td style="padding:10px 14px;">
+          <strong>{{ c.descripcion }}</strong>
+          {% if c.nombre_usuario %}<br><span style="font-size:.75rem;color:var(--gray);">{{ c.nombre_usuario }}</span>{%
+          endif %}
+        </td>
+        <td style="padding:10px 14px;text-align:right;font-weight:600;">${{ "%.2f"|format(c.monto) }}</td>
+        <td style="padding:10px 14px;text-align:center;">{{ c.dia_cobro }}</td>
+        <td style="padding:10px 14px;text-align:right;color:var(--terra);">${{ "%.2f"|format(c.monto_ahorro_mensual or
+          0) }}</td>
+        <td style="padding:10px 14px;text-align:center;">
+          {% if c.proximo_cobro_fecha %}
+          <span style="font-size:.82rem;">{{ c.proximo_cobro_fecha }}</span><br>
+          <span style="font-size:.72rem;color:var(--gray);">en {{ c.dias_hasta }} días</span>
+          {% endif %}
+        </td>
+        <td style="padding:8px 14px;text-align:center;">
+          <div style="display:flex;gap:4px;justify-content:center;">
+            <button onclick="abrirEditarCobro({{ c.id }}, '{{ c.descripcion|replace("'","\'")|e }}', {{ c.monto }},
+                            {{ c.dia_cobro or 1 }}, {{ c.monto_ahorro_mensual or 0 }},
+                            '{{ c.tipo_ingreso or 'mensual' }}', '{{ c.proximo_pago or '' }}')" class="btn btn-ghost"
+              style="font-size:.75rem;padding:3px 8px;">✏️</button>
+            <form method="post" style="margin:0;">
+              <input type="hidden" name="accion" value="eliminar">
+              <input type="hidden" name="id" value="{{ c.id }}">
+              <button class="btn btn-ghost" style="font-size:.75rem;padding:3px 8px;"
+                onclick="return confirm('¿Eliminar?')">🗑️</button>
+            </form>
+          </div>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<div class="card" style="text-align:center;padding:24px;color:var(--gray);margin-bottom:16px;">
+  Sin configuraciones. Agregá tu primer ingreso abajo.
+</div>
+{% endif %}
+
+<div class="card" style="max-width:500px;">
+  <h3 style="font-size:.9rem;margin-bottom:14px;">➕ Agregar ingreso</h3>
+  <form method="post">
+    <input type="hidden" name="accion" value="agregar">
+    <div class="form-group">
+      <label class="form-label">Descripción (ej: Sueldo Juan)</label>
+      <input type="text" name="descripcion" class="form-control" placeholder="Sueldo Juan" required>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+      <div class="form-group">
+        <label class="form-label">Monto</label>
+        <input type="number" name="monto" class="form-control" step="0.01" min="0" required>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Tipo de ingreso</label>
+        <select name="tipo_ingreso" class="form-control" id="tipo_ingreso_sel" onchange="togglePago(this.value)">
+          <option value="mensual">Mensual (día fijo)</option>
+          <option value="quincenal">Quincenal</option>
+          <option value="semanal">Semanal</option>
+          <option value="fecha_exacta">Fecha exacta</option>
+        </select>
+      </div>
+    </div>
+    <div id="div_dia_cobro" style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+      <div class="form-group">
+        <label class="form-label">Día del mes (1-31)</label>
+        <input type="number" name="dia_cobro" class="form-control" min="1" max="31" value="1">
+      </div>
+      <div class="form-group" id="div_proximo_pago" style="display:none;">
+        <label class="form-label">Próximo pago (fecha exacta)</label>
+        <input type="date" name="proximo_pago" class="form-control">
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Ahorro mensual a reservar</label>
+      <input type="number" name="monto_ahorro" class="form-control" step="0.01" min="0" value="0">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Pertenece a</label>
+      <select name="usuario_id" class="form-control">
+        <option value="">Familiar (general)</option>
+        {% for m in miembros %}<option value="{{ m.id }}">{{ m.nombre }}</option>{% endfor %}
+      </select>
+    </div>
+    <button type="submit" class="btn btn-primary" style="width:100%;">Guardar ingreso</button>
+  </form>
+</div>
+
+{# ── MODAL EDITAR COBRO (¡AHORA SÍ, UNO SOLO!) ── #}
+<div id="modal-editar-cobro" style="display:none;position:fixed;inset:0;z-index:1000;background:rgba(0,0,0,.45);
+     align-items:center;justify-content:center;padding:16px;">
+  <div
+    style="background:var(--white);border-radius:16px;padding:24px;width:100%;max-width:420px;box-shadow:0 8px 40px rgba(0,0,0,.2);">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">
+      <h3 style="font-size:1rem;font-weight:700;margin:0;">✏️ Editar ingreso</h3>
+      <button onclick="cerrarEditarCobro()"
+        style="background:none;border:none;font-size:1.2rem;cursor:pointer;">✕</button>
+    </div>
+    <form id="form-editar-cobro" method="post">
+      <input type="hidden" name="accion" value="editar">
+      <input type="hidden" id="ec-id" name="id">
+      <div class="form-group">
+        <label class="form-label">Descripción</label>
+        <input type="text" id="ec-desc" name="descripcion" class="form-control" required>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+        <div class="form-group">
+          <label class="form-label">Monto</label>
+          <input type="number" id="ec-monto" name="monto" class="form-control" step="0.01" min="0" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Tipo</label>
+          <select id="ec-tipo" name="tipo_ingreso" class="form-control" onchange="toggleEcPago(this.value)">
+            <option value="mensual">Mensual (día fijo)</option>
+            <option value="quincenal">Quincenal</option>
+            <option value="semanal">Semanal</option>
+            <option value="fecha_exacta">Fecha exacta</option>
+          </select>
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+        <div class="form-group" id="ec-div-dia">
+          <label class="form-label">Día del mes (1-31)</label>
+          <input type="number" id="ec-dia" name="dia_cobro" class="form-control" min="1" max="31">
+        </div>
+        <div class="form-group" id="ec-div-fecha" style="display:none;">
+          <label class="form-label">Próximo pago</label>
+          <input type="date" id="ec-fecha" name="proximo_pago" class="form-control">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Ahorro mensual</label>
+          <input type="number" id="ec-ahorro" name="monto_ahorro" class="form-control" step="0.01" min="0">
+        </div>
+      </div>
+      <button type="submit" class="btn btn-primary" style="width:100%;margin-top:4px;">💾 Guardar cambios</button>
+    </form>
+  </div>
+</div>
+
+<script>
+  // Lógica para el formulario de Agregar
+  function togglePago(val) {
+    var dp = document.getElementById('div_proximo_pago');
+    var dd = document.getElementById('div_dia_cobro');
+    if (val === 'fecha_exacta') {
+      dp.style.display = 'block';
+    } else {
+      dp.style.display = 'none';
+    }
+  }
+
+  // Lógica para el Modal de Editar
+  function abrirEditarCobro(id, desc, monto, dia, ahorro, tipo, fecha) {
+    document.getElementById('ec-id').value = id;
+    document.getElementById('ec-desc').value = desc;
+    document.getElementById('ec-monto').value = monto;
+    document.getElementById('ec-dia').value = dia;
+    document.getElementById('ec-ahorro').value = ahorro;
+
+    var sel = document.getElementById('ec-tipo');
+    for (var i = 0; i < sel.options.length; i++) {
+      if (sel.options[i].value === tipo) {
+        sel.selectedIndex = i; break;
+      }
+    }
+
+    if (fecha) {
+      document.getElementById('ec-fecha').value = fecha;
+    } else {
+      document.getElementById('ec-fecha').value = '';
+    }
+
+    toggleEcPago(tipo);
+
+    var m = document.getElementById('modal-editar-cobro');
+    m.style.display = 'flex';
+  }
+
+  function cerrarEditarCobro() {
+    document.getElementById('modal-editar-cobro').style.display = 'none';
+  }
+
+  function toggleEcPago(val) {
+    document.getElementById('ec-div-fecha').style.display = val === 'fecha_exacta' ? 'block' : 'none';
+    document.getElementById('ec-div-dia').style.display = val === 'fecha_exacta' ? 'none' : 'block';
+  }
+
+  document.addEventListener('click', function (e) {
+    var m = document.getElementById('modal-editar-cobro');
+    if (m && e.target === m) cerrarEditarCobro();
+  });
+</script>
+{% endblock %}

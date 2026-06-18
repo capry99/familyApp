@@ -1,0 +1,59 @@
+{% extends 'sistema/base.html' %}
+{% block titulo %}Agregar integrante — FamilyApp{% endblock %}
+{% block titulo_pagina %}Agregar integrante{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="page-title">➕ Agregar integrante</div>
+  <a href="/usuarios" class="btn btn-outline">← Volver</a>
+</div>
+
+<div class="form-panel">
+  <form method="POST" action="/usuarios/agregar">
+    <div class="form-group">
+      <label class="form-label">Nombre</label>
+      <input type="text" name="nombre" class="form-control" required autofocus>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Contraseña</label>
+        <input type="password" name="clave" class="form-control">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Fecha de nacimiento</label>
+        <input type="date" name="nacimiento" class="form-control" required>
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Parentesco</label>
+      <select name="parentesco" class="form-control" required>
+        <option value="">Seleccioná…</option>
+        <option value="individual">Individual (usuario único)</option>
+        <option value="padre">Padre</option>
+        <option value="madre">Madre</option>
+        <option value="hijo">Hijo</option>
+        <option value="hija">Hija</option>
+        <option value="abuelo">Abuelo/a</option>
+        <option value="otro">Otro</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Módulos habilitados</label>
+      <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:4px;">
+        {% for slug, label in [('tareas','📝 Tareas'),('calendario','📅 Calendario'),('compras','🛒 Compras'),('salud','❤️ Salud'),('documentos','📁 Documentos'),('finanzas','💰 Finanzas')] %}
+        <label style="display:flex;align-items:center;gap:6px;font-size:.85rem;cursor:pointer;">
+          <input type="checkbox" name="perfil" value="{{ slug }}"> {{ label }}
+        </label>
+        {% endfor %}
+      </div>
+    </div>
+    <div class="form-group">
+      <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:.88rem;font-weight:600;">
+        <input type="checkbox" name="es_admin" value="1">
+        Otorgar permisos de administrador
+      </label>
+    </div>
+    <button type="submit" class="btn btn-primary">Guardar integrante</button>
+  </form>
+</div>
+{% endblock %}

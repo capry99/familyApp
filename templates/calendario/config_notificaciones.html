@@ -1,0 +1,33 @@
+{% extends "sistema/base.html" %}
+{% block titulo %}Config. Notificaciones{% endblock %}
+{% block titulo_pagina %}🔔 Notificaciones de Calendario{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h1 class="page-title">🔔 Configurar notificaciones</h1>
+  <a href="/calendario" class="btn btn-ghost">← Volver</a>
+</div>
+<div class="card" style="max-width:480px;">
+  <form method="post">
+    <h3 style="margin-bottom:16px;font-size:1rem;">Tipos activos</h3>
+    <label style="display:flex;align-items:center;gap:10px;margin-bottom:14px;cursor:pointer;">
+      <input type="checkbox" name="activo_evento" {% if configs.evento.activo %}checked{% endif %} style="width:18px;height:18px;">
+      <span>📅 Eventos del calendario</span>
+    </label>
+    <label style="display:flex;align-items:center;gap:10px;margin-bottom:20px;cursor:pointer;">
+      <input type="checkbox" name="activo_turno_medico" {% if configs.turno_medico.activo %}checked{% endif %} style="width:18px;height:18px;">
+      <span>🏥 Turnos médicos</span>
+    </label>
+
+    <div class="form-group">
+      <label class="form-label">⏰ Anticipación</label>
+      <select name="anticipacion" class="form-control">
+        {% for val, label in [(15,'15 minutos'),(30,'30 minutos'),(60,'1 hora'),(120,'2 horas'),(1440,'1 día')] %}
+        <option value="{{ val }}" {% if configs.evento.anticipacion_minutos == val %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <button class="btn btn-primary" style="width:100%;margin-top:8px;">Guardar configuración</button>
+  </form>
+</div>
+{% endblock %}

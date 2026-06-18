@@ -1,0 +1,39 @@
+{% extends 'sistema/base.html' %}
+{% block titulo %}Stats de anuncios{% endblock %}
+{% block titulo_pagina %}Publicidad — estadísticas{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div class="page-title">📊 Feedback de publicidad</div>
+  <a href="/anuncios/crear" class="btn btn-primary">+ Nuevo anuncio</a>
+</div>
+{% if stats %}
+<div style="background:var(--white);border:1.5px solid var(--cream-dark);border-radius:var(--radius);overflow:hidden;box-shadow:var(--shadow);">
+  <table style="width:100%;border-collapse:collapse;font-size:.84rem;">
+    <thead>
+      <tr style="background:var(--cream);font-size:.75rem;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--gray);">
+        <th style="padding:10px 14px;text-align:left;">Anuncio</th>
+        <th style="padding:10px 14px;">Formato</th>
+        <th style="padding:10px 14px;">Percepción</th>
+        <th style="padding:10px 14px;">Respuestas</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for s in stats %}
+      <tr style="border-top:1px solid var(--cream-dark);">
+        <td style="padding:9px 14px;font-weight:500;">{{ s.titulo }}</td>
+        <td style="padding:9px 14px;text-align:center;"><span class="badge badge-gray">{{ s.formato }}</span></td>
+        <td style="padding:9px 14px;text-align:center;">
+          {% if s.percepcion=='imperceptible' %}😊 Imperceptible
+          {% elif s.percepcion=='normal' %}😐 Normal
+          {% else %}😤 Invasiva{% endif %}
+        </td>
+        <td style="padding:9px 14px;text-align:center;font-weight:700;">{{ s.total }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<div class="alert-empty"><span style="font-size:2rem;">📊</span><br>Aún no hay feedback registrado.</div>
+{% endif %}
+{% endblock %}

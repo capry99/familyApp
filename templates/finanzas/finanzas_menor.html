@@ -1,0 +1,581 @@
+{% extends 'sistema/base.html' %}
+{% block titulo %}Mi Dinero — FamilyApp{% endblock %}
+{% block titulo_pagina %}💰 Mi Dinero{% endblock %}
+
+{% block content %}
+
+{# ══════════════════════════════════════════════════════
+   ETAPA INFANTIL (5-12) — La Alcancía Digital
+══════════════════════════════════════════════════════ #}
+{% if etapa == 'infantil' %}
+<style>
+  .frasco { position:relative; background:var(--cream); border-radius:16px; padding:10px 8px 8px;
+            text-align:center; cursor:pointer; transition:.15s; border:2px solid transparent; }
+  .frasco:focus-within { border-color:var(--primary); }
+  .frasco-vis { position:relative; margin:6px auto 8px; width:54px; height:72px;
+                border-radius:8px; overflow:hidden; background:#e5e7eb; }
+  .frasco-fill { position:absolute; bottom:0; left:0; right:0; transition:height .5s cubic-bezier(.4,0,.2,1); }
+  .frasco-label { font-size:.7rem; font-weight:700; text-transform:uppercase; letter-spacing:.4px; }
+  .frasco-monto { font-size:1rem; font-weight:800; margin:2px 0 6px; }
+  .pct-input { width:52px; font-size:.85rem; text-align:center; border:none; border-bottom:2px solid var(--cream-dark);
+               background:transparent; outline:none; padding:2px 0; font-weight:700; }
+  .pct-input:focus { border-color:var(--primary); }
+  .pct-resto { font-size:.72rem; color:var(--text-secondary); margin-top:3px; }
+</style>
+
+<div style="max-width:420px;margin:0 auto;">
+
+  {# Saludo #}
+  <div style="text-align:center;margin-bottom:18px;">
+    <div style="font-size:3rem;">🐷</div>
+    <h2 style="font-size:1.2rem;font-weight:700;margin:4px 0;">¡Hola, {{ usuario_logueado.nombre }}!</h2>
+    <p style="font-size:.85rem;color:var(--text-secondary);margin:0;">Este es tu dinero. ¡Cuidalo bien!</p>
+  </div>
+
+  {# Total — chip grande #}
+  <div style="background:linear-gradient(135deg,#fff8f0,#fef3c7);border:2px solid #fbbf24;border-radius:20px;
+              padding:18px;text-align:center;margin-bottom:16px;">
+    <div style="font-size:.72rem;font-weight:700;color:#92400e;text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px;">
+      💰 Tenés en total
+    </div>
+    <div style="font-size:3rem;font-weight:900;color:#92400e;line-height:1;">
+      ${{ "%.2f"|format(balance|float|abs) }}
+    </div>
+    {% if balance < 0 %}
+    <div style="font-size:.8rem;color:#dc2626;margin-top:6px;">⚠️ Gastaste más de lo que tenés</div>
+    {% elif balance == 0 %}
+    <div style="font-size:.8rem;color:var(--gray);margin-top:6px;">Tu alcancía está vacía — ¡Empezá a guardar!</div>
+    {% else %}
+    <div style="font-size:.8rem;color:#166534;margin-top:6px;">✨ ¡Muy bien! Seguí ahorrando</div>
+    {% endif %}
+  </div>
+
+  {# ── ALCANCÍA INTERACTIVA ── #}
+  <div class="card" style="margin-bottom:16px;border-radius:20px;">
+    <div class="card-header" style="font-weight:700;">🏺 Mi alcancía</div>
+    <div class="card-body">
+      <p style="font-size:.8rem;color:var(--text-secondary);margin-bottom:14px;">
+        Ponés el porcentaje de cada frasco y los montos se calculan solos.
+      </p>
+
+      {# Barra total visual #}
+      {% set total_alc = alcancia.ahorro|float + alcancia.gasto|float + alcancia.donacion|float %}
+      {% if total_alc > 0 %}
+      <div style="height:14px;border-radius:7px;overflow:hidden;display:flex;margin-bottom:12px;gap:2px;">
+        {% set pct_a = (alcancia.ahorro|float / total_alc * 100)|round %}
+        {% set pct_g = (alcancia.gasto|float  / total_alc * 100)|round %}
+        {% set pct_d = (alcancia.donacion|float / total_alc * 100)|round %}
+        {% if pct_a > 0 %}<div style="flex:{{ pct_a }};background:#fbbf24;border-radius:7px;transition:flex .5s;"></div>{% endif %}
+        {% if pct_g > 0 %}<div style="flex:{{ pct_g }};background:#f87171;border-radius:7px;transition:flex .5s;"></div>{% endif %}
+        {% if pct_d > 0 %}<div style="flex:{{ pct_d }};background:#4ade80;border-radius:7px;transition:flex .5s;"></div>{% endif %}
+      </div>
+      {% endif %}
+
+      {# Tres frascos — pct editable, montos calculados en JS #}
+      <form method="POST" action="/finanzas/menor/alcancia" id="form-alcancia">
+        <input type="hidden" name="balance_total" id="balance_total" value="{{ balance|float|abs }}">
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:14px;">
+
+          {# AHORRO #}
+          <div class="frasco">
+            <div style="font-size:1.6rem;">🟡</div>
+            <div class="frasco-label" style="color:#d97706;">Ahorro</div>
+            <div class="frasco-vis">
+              <div class="frasco-fill" id="fill-ahorro"
+                   style="height:{{ [(alcancia.ahorro|float / (balance|float|abs + 0.01) * 100),100]|min }}%;
+                          background:linear-gradient(to top,#fbbf24,#fde68a);"></div>
+            </div>
+            <div class="frasco-monto" style="color:#92400e;" id="monto-ahorro">
+              ${{ "%.0f"|format(alcancia.ahorro|float) }}
+            </div>
+            <div style="display:flex;align-items:center;justify-content:center;gap:2px;">
+              <input type="number" class="pct-input" id="pct-ahorro" name="pct_ahorro"
+                     value="{{ [(alcancia.ahorro|float / (balance|float|abs + 0.01) * 100),100]|min|round|int }}"
+                     min="0" max="100" oninput="recalcAlcancia()">
+              <span style="font-size:.8rem;font-weight:700;color:#d97706;">%</span>
+            </div>
+            <input type="hidden" name="ahorro" id="hidden-ahorro" value="{{ alcancia.ahorro|float }}">
+          </div>
+
+          {# GASTOS #}
+          <div class="frasco">
+            <div style="font-size:1.6rem;">🔴</div>
+            <div class="frasco-label" style="color:#dc2626;">Gastos</div>
+            <div class="frasco-vis">
+              <div class="frasco-fill" id="fill-gasto"
+                   style="height:{{ [(alcancia.gasto|float / (balance|float|abs + 0.01) * 100),100]|min }}%;
+                          background:linear-gradient(to top,#f87171,#fca5a5);"></div>
+            </div>
+            <div class="frasco-monto" style="color:#991b1b;" id="monto-gasto">
+              ${{ "%.0f"|format(alcancia.gasto|float) }}
+            </div>
+            <div style="display:flex;align-items:center;justify-content:center;gap:2px;">
+              <input type="number" class="pct-input" id="pct-gasto" name="pct_gasto"
+                     value="{{ [(alcancia.gasto|float / (balance|float|abs + 0.01) * 100),100]|min|round|int }}"
+                     min="0" max="100" oninput="recalcAlcancia()">
+              <span style="font-size:.8rem;font-weight:700;color:#dc2626;">%</span>
+            </div>
+            <input type="hidden" name="gasto" id="hidden-gasto" value="{{ alcancia.gasto|float }}">
+          </div>
+
+          {# DONACIÓN #}
+          <div class="frasco">
+            <div style="font-size:1.6rem;">🟢</div>
+            <div class="frasco-label" style="color:#16a34a;">Donación</div>
+            <div class="frasco-vis">
+              <div class="frasco-fill" id="fill-donacion"
+                   style="height:{{ [(alcancia.donacion|float / (balance|float|abs + 0.01) * 100),100]|min }}%;
+                          background:linear-gradient(to top,#4ade80,#86efac);"></div>
+            </div>
+            <div class="frasco-monto" style="color:#166534;" id="monto-donacion">
+              ${{ "%.0f"|format(alcancia.donacion|float) }}
+            </div>
+            <div style="display:flex;align-items:center;justify-content:center;gap:2px;">
+              <input type="number" class="pct-input" id="pct-donacion" name="pct_donacion"
+                     value="{{ [(alcancia.donacion|float / (balance|float|abs + 0.01) * 100),100]|min|round|int }}"
+                     min="0" max="100" oninput="recalcAlcancia()">
+              <span style="font-size:.8rem;font-weight:700;color:#16a34a;">%</span>
+            </div>
+            <input type="hidden" name="donacion" id="hidden-donacion" value="{{ alcancia.donacion|float }}">
+          </div>
+        </div>
+
+        {# Indicador de suma total #}
+        <div id="alc-aviso" style="font-size:.78rem;text-align:center;margin-bottom:10px;padding:5px 10px;border-radius:8px;"></div>
+        <button type="submit" class="btn btn-primary" style="width:100%;">💾 Guardar mi alcancía</button>
+      </form>
+    </div>
+  </div>
+
+  {# ── REGISTRAR MOVIMIENTO (ingreso o gasto) ── #}
+  <div class="card" style="margin-bottom:16px;border-radius:20px;">
+    <div class="card-header" style="font-weight:700;">📝 Registrar movimiento</div>
+    <div class="card-body">
+      <form method="POST" action="/finanzas/menor/movimiento">
+        <div style="display:flex;gap:8px;margin-bottom:8px;">
+          <button type="button" id="btn-ingreso" onclick="setTipo('ingreso')"
+            class="btn btn-primary" style="flex:1;font-size:.85rem;">💚 Recibí</button>
+          <button type="button" id="btn-egreso" onclick="setTipo('egreso')"
+            class="btn btn-outline" style="flex:1;font-size:.85rem;">🔴 Gasté</button>
+        </div>
+        <input type="hidden" name="tipo" id="tipo-mov" value="ingreso">
+        <input type="hidden" name="categoria" value="personal">
+        <div style="display:flex;gap:8px;align-items:flex-end;">
+          <div class="form-group" style="flex:1;margin:0;">
+            <label class="form-label" style="font-size:.8rem;" id="lbl-desc">¿Por qué lo recibiste?</label>
+            <input type="text" name="descripcion" id="inp-desc" class="form-control"
+                   placeholder="Ej: Hice mis tareas" required>
+          </div>
+          <div class="form-group" style="width:90px;margin:0;">
+            <label class="form-label" style="font-size:.8rem;">Cuánto $</label>
+            <input type="number" name="monto" class="form-control" step="0.01" min="0.01" placeholder="0" required>
+          </div>
+          <button type="submit" class="btn btn-primary" style="padding:10px 14px;">✅</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  {# Últimos movimientos #}
+  {% if movimientos %}
+  <div class="card" style="border-radius:20px;">
+    <div class="card-header" style="font-weight:700;">📋 Últimos movimientos</div>
+    <div class="card-body" style="padding:8px 16px;">
+      {% for m in movimientos %}
+      <div style="display:flex;align-items:center;gap:10px;padding:8px 0;
+                  border-bottom:{{ '1px solid var(--cream-dark)' if not loop.last else 'none' }};">
+        <div style="font-size:1.3rem;">{{ '🔴' if m.tipo=='egreso' else '🪙' }}</div>
+        <div style="flex:1;min-width:0;">
+          <div style="font-size:.84rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ m.descripcion }}</div>
+          <div style="font-size:.72rem;color:var(--gray);">{{ m.fecha }}</div>
+        </div>
+        <div style="font-weight:700;font-size:.9rem;color:{{ '#dc2626' if m.tipo=='egreso' else '#16a34a' }};">
+          {{ '-' if m.tipo=='egreso' else '+' }}${{ "%.2f"|format(m.monto) }}
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+
+</div>
+
+<script>
+// ── Alcancía: recalcula montos y frascos al cambiar porcentaje ──
+function recalcAlcancia() {
+  var total = parseFloat(document.getElementById('balance_total').value) || 0;
+  var pA = parseFloat(document.getElementById('pct-ahorro').value)  || 0;
+  var pG = parseFloat(document.getElementById('pct-gasto').value)   || 0;
+  var pD = parseFloat(document.getElementById('pct-donacion').value)|| 0;
+  var suma = pA + pG + pD;
+
+  // Aviso suma
+  var aviso = document.getElementById('alc-aviso');
+  if (suma === 100) {
+    aviso.textContent = '✅ Suma exacta: 100%';
+    aviso.style.background = '#dcfce7'; aviso.style.color = '#166534';
+  } else if (suma > 100) {
+    aviso.textContent = '⚠️ Suma ' + suma + '% — reducí algún frasco';
+    aviso.style.background = '#fee2e2'; aviso.style.color = '#991b1b';
+  } else {
+    var resto = 100 - suma;
+    aviso.textContent = 'Falta distribuir ' + resto + '% — podés repartirlo como quieras';
+    aviso.style.background = '#fef3c7'; aviso.style.color = '#92400e';
+  }
+
+  // Montos
+  var mA = total * pA / 100;
+  var mG = total * pG / 100;
+  var mD = total * pD / 100;
+
+  document.getElementById('monto-ahorro').textContent  = '$' + mA.toFixed(0);
+  document.getElementById('monto-gasto').textContent   = '$' + mG.toFixed(0);
+  document.getElementById('monto-donacion').textContent= '$' + mD.toFixed(0);
+
+  // Frascos visuales
+  document.getElementById('fill-ahorro').style.height   = Math.min(pA, 100) + '%';
+  document.getElementById('fill-gasto').style.height    = Math.min(pG, 100) + '%';
+  document.getElementById('fill-donacion').style.height = Math.min(pD, 100) + '%';
+
+  // Actualizar hiddens para el POST
+  document.getElementById('hidden-ahorro').value  = mA.toFixed(2);
+  document.getElementById('hidden-gasto').value   = mG.toFixed(2);
+  document.getElementById('hidden-donacion').value= mD.toFixed(2);
+}
+
+// ── Tipo de movimiento ──
+function setTipo(tipo) {
+  document.getElementById('tipo-mov').value = tipo;
+  var btnI = document.getElementById('btn-ingreso');
+  var btnE = document.getElementById('btn-egreso');
+  var lbl  = document.getElementById('lbl-desc');
+  var inp  = document.getElementById('inp-desc');
+  if (tipo === 'ingreso') {
+    btnI.className = 'btn btn-primary'; btnE.className = 'btn btn-outline';
+    lbl.textContent = '¿Por qué lo recibiste?';
+    inp.placeholder = 'Ej: Hice mis tareas';
+  } else {
+    btnI.className = 'btn btn-outline'; btnE.className = 'btn btn-primary';
+    lbl.textContent = '¿En qué lo gastaste?';
+    inp.placeholder = 'Ej: Un helado, una revista';
+  }
+}
+
+// Init
+recalcAlcancia();
+</script>
+{% endif %}
+
+{% endif %}
+
+
+{# ══════════════════════════════════════════════════════
+   ETAPA PRE-ADOLESCENTE (13-15) — La Tienda de Sueños
+══════════════════════════════════════════════════════ #}
+{% if etapa == 'preadolescente' %}
+<style>
+  .meta-card { background:var(--white);border:1.5px solid var(--cream-dark);border-radius:16px;padding:16px;margin-bottom:12px; }
+  .meta-progress { height:12px;background:var(--cream-dark);border-radius:6px;overflow:hidden;margin:8px 0; }
+  .meta-fill { height:100%;border-radius:6px;transition:width .6s; }
+</style>
+
+<div style="max-width:520px;margin:0 auto;">
+
+  {# Header #}
+  <div style="text-align:center;margin-bottom:20px;">
+    <div style="font-size:2.5rem;">🛍️</div>
+    <h2 style="font-size:1.2rem;font-weight:700;margin:4px 0;">La Tienda de Sueños</h2>
+    <p style="font-size:.85rem;color:var(--text-secondary);">Planificá tus compras, ahorrá con propósito</p>
+  </div>
+
+  {# Resumen del mes — tarjetas simples #}
+  <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:16px;">
+    <div style="background:linear-gradient(135deg,#dcfce7,#bbf7d0);border-radius:14px;padding:14px;text-align:center;">
+      <div style="font-size:1.5rem;font-weight:800;color:#166534;">${{ "%.0f"|format(ingresos_mes) }}</div>
+      <div style="font-size:.72rem;font-weight:600;color:#166534;margin-top:2px;">Entró</div>
+    </div>
+    <div style="background:linear-gradient(135deg,#fee2e2,#fecaca);border-radius:14px;padding:14px;text-align:center;">
+      <div style="font-size:1.5rem;font-weight:800;color:#991b1b;">${{ "%.0f"|format(egresos_mes) }}</div>
+      <div style="font-size:.72rem;font-weight:600;color:#991b1b;margin-top:2px;">Salió</div>
+    </div>
+    <div style="background:linear-gradient(135deg,{{ '#dbeafe' if balance >= 0 else '#fee2e2' }},{{ '#bfdbfe' if balance >= 0 else '#fecaca' }});border-radius:14px;padding:14px;text-align:center;">
+      <div style="font-size:1.5rem;font-weight:800;color:{{ '#1e40af' if balance >= 0 else '#991b1b' }};">
+        ${{ "%.0f"|format(balance|abs) }}
+      </div>
+      <div style="font-size:.72rem;font-weight:600;color:{{ '#1e40af' if balance >= 0 else '#991b1b' }};margin-top:2px;">
+        {{ 'Disponible' if balance >= 0 else '¡Pasaste!' }}
+      </div>
+    </div>
+  </div>
+
+  {# Mis metas / sueños #}
+  <div style="margin-bottom:16px;">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+      <h3 style="font-size:.9rem;font-weight:700;margin:0;">⭐ Mis sueños</h3>
+      <a href="/objetivos" style="font-size:.78rem;color:var(--terra);text-decoration:none;">Crear meta →</a>
+    </div>
+    {% if mis_metas %}
+      {% for meta in mis_metas %}
+      <div class="meta-card">
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">
+          <span style="font-size:1.3rem;">{{ meta.icono }}</span>
+          <div style="flex:1;">
+            <div style="font-size:.88rem;font-weight:700;">{{ meta.titulo }}</div>
+            {% if meta.meta_valor > 0 %}
+            <div style="font-size:.75rem;color:var(--gray);">
+              ${{ "%.0f"|format(meta.progreso or 0) }} de ${{ "%.0f"|format(meta.meta_valor) }} {{ meta.unidad }}
+            </div>
+            {% endif %}
+          </div>
+          <div style="font-size:1rem;font-weight:800;color:{{ meta.color or '#4361ee' }};">{{ meta.pct }}%</div>
+        </div>
+        <div class="meta-progress">
+          <div class="meta-fill" style="width:{{ meta.pct }}%;background:{{ meta.color or '#4361ee' }};"></div>
+        </div>
+        {% if meta.ahorro_semanal is not none %}
+        <div style="font-size:.77rem;color:var(--text-secondary);margin-top:4px;padding:6px 8px;background:var(--cream);border-radius:8px;">
+          💡 Ahorrá <strong>${{ "%.0f"|format(meta.ahorro_semanal) }}</strong> por semana para lograrlo
+          {% if meta.dias_restantes is not none %}en {{ meta.dias_restantes }} días{% endif %}
+        </div>
+        {% endif %}
+      </div>
+      {% endfor %}
+    {% else %}
+    <div style="text-align:center;padding:20px;background:var(--cream);border-radius:14px;color:var(--gray);">
+      <div style="font-size:2rem;margin-bottom:6px;">🌟</div>
+      <div style="font-size:.85rem;">¿Qué querés comprar? <a href="/objetivos">Creá tu primera meta</a></div>
+    </div>
+    {% endif %}
+  </div>
+
+  {# Registrar movimiento #}
+  <div class="card" style="margin-bottom:16px;border-radius:16px;">
+    <div class="card-header" style="font-weight:700;">📝 Registrar movimiento</div>
+    <div class="card-body">
+      <form method="POST" action="/finanzas/menor/movimiento">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;">
+          <div class="form-group" style="margin:0;">
+            <label class="form-label" style="font-size:.78rem;">Descripción</label>
+            <input type="text" name="descripcion" class="form-control" placeholder="¿En qué?" required>
+          </div>
+          <div class="form-group" style="margin:0;">
+            <label class="form-label" style="font-size:.78rem;">Monto $</label>
+            <input type="number" name="monto" class="form-control" step="0.01" min="0.01" placeholder="0" required>
+          </div>
+          <div class="form-group" style="margin:0;">
+            <label class="form-label" style="font-size:.78rem;">Tipo</label>
+            <select name="tipo" class="form-control">
+              <option value="ingreso">💚 Ingreso</option>
+              <option value="egreso">🔴 Gasto</option>
+            </select>
+          </div>
+          <div class="form-group" style="margin:0;">
+            <label class="form-label" style="font-size:.78rem;">Categoría</label>
+            <select name="categoria" class="form-control">
+              <option value="mesada">Mesada</option>
+              <option value="regalo">Regalo</option>
+              <option value="comida">Comida</option>
+              <option value="entretenimiento">Entretenimiento</option>
+              <option value="ropa">Ropa</option>
+              <option value="ahorro">Ahorro meta</option>
+            </select>
+          </div>
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%;">✅ Registrar</button>
+      </form>
+    </div>
+  </div>
+
+  {# Últimos movimientos #}
+  {% if movimientos %}
+  <div class="card" style="border-radius:16px;">
+    <div class="card-header" style="font-weight:700;">🕐 Últimos movimientos</div>
+    <div class="card-body" style="padding:8px 16px;">
+      {% for m in movimientos %}
+      <div style="display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:{{ '1px solid var(--cream-dark)' if not loop.last else 'none' }};">
+        <div style="width:32px;height:32px;border-radius:50%;background:{{ '#dcfce7' if m.tipo=='ingreso' else '#fee2e2' }};display:flex;align-items:center;justify-content:center;font-size:.9rem;flex-shrink:0;">
+          {{ '💚' if m.tipo=='ingreso' else '🔴' }}
+        </div>
+        <div style="flex:1;min-width:0;">
+          <div style="font-size:.84rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ m.descripcion }}</div>
+          <div style="font-size:.7rem;color:var(--gray);">{{ m.categoria }} · {{ m.fecha }}</div>
+        </div>
+        <div style="font-weight:700;font-size:.9rem;color:{{ '#16a34a' if m.tipo=='ingreso' else '#dc2626' }};">
+          {{ '+' if m.tipo=='ingreso' else '-' }}${{ "%.2f"|format(m.monto) }}
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+
+</div>
+{% endif %}
+
+
+{# ══════════════════════════════════════════════════════
+   ETAPA ADOLESCENTE (16-18) — Panel de Control Personal
+══════════════════════════════════════════════════════ #}
+{% if etapa == 'adolescente' %}
+<style>
+  .stat-chip { padding:14px 16px;border-radius:14px;flex:1;min-width:0; }
+  .fintech-row { display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--cream-dark); }
+  .fintech-row:last-child { border-bottom:none; }
+  .badge-cat { font-size:.68rem;padding:2px 7px;border-radius:10px;font-weight:600; }
+</style>
+
+<div style="max-width:560px;margin:0 auto;">
+
+  {# Header fintech #}
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;">
+    <div>
+      <div style="font-size:.78rem;font-weight:600;color:var(--text-secondary);text-transform:uppercase;letter-spacing:.5px;">Panel personal</div>
+      <h2 style="font-size:1.4rem;font-weight:800;margin:2px 0;">{{ usuario_logueado.nombre }}</h2>
+    </div>
+    <div style="text-align:right;">
+      <div style="font-size:.72rem;color:var(--text-secondary);">Balance disponible</div>
+      <div style="font-size:1.8rem;font-weight:800;color:{{ '#16a34a' if balance >= 0 else '#dc2626' }};">
+        ${{ "%.2f"|format(balance) }}
+      </div>
+    </div>
+  </div>
+
+  {# Stats del mes #}
+  <div style="display:flex;gap:10px;margin-bottom:16px;">
+    <div class="stat-chip" style="background:linear-gradient(135deg,#dcfce7,#bbf7d0);">
+      <div style="font-size:.7rem;font-weight:700;color:#166534;text-transform:uppercase;letter-spacing:.3px;">Ingresos</div>
+      <div style="font-size:1.4rem;font-weight:800;color:#166534;">${{ "%.0f"|format(ingresos_mes) }}</div>
+    </div>
+    <div class="stat-chip" style="background:linear-gradient(135deg,#fee2e2,#fecaca);">
+      <div style="font-size:.7rem;font-weight:700;color:#991b1b;text-transform:uppercase;letter-spacing:.3px;">Egresos</div>
+      <div style="font-size:1.4rem;font-weight:800;color:#991b1b;">${{ "%.0f"|format(egresos_mes) }}</div>
+    </div>
+    <div class="stat-chip" style="background:linear-gradient(135deg,#ede9fe,#ddd6fe);">
+      <div style="font-size:.7rem;font-weight:700;color:#5b21b6;text-transform:uppercase;letter-spacing:.3px;">Tasa ahorro</div>
+      {% set tasa = ((ingresos_mes - egresos_mes) / ingresos_mes * 100)|round if ingresos_mes > 0 else 0 %}
+      <div style="font-size:1.4rem;font-weight:800;color:#5b21b6;">{{ tasa }}%</div>
+    </div>
+  </div>
+
+  {# Barra presupuesto visual #}
+  {% if ingresos_mes > 0 %}
+  <div class="card" style="margin-bottom:16px;border-radius:14px;">
+    <div class="card-body" style="padding:14px 16px;">
+      <div style="display:flex;justify-content:space-between;font-size:.78rem;font-weight:600;margin-bottom:6px;">
+        <span>Uso del ingreso del mes</span>
+        <span>{{ "%.0f"|format(egresos_mes / ingresos_mes * 100) }}% gastado</span>
+      </div>
+      <div style="height:10px;background:var(--cream-dark);border-radius:5px;overflow:hidden;">
+        {% set uso_pct = [(egresos_mes / ingresos_mes * 100), 100]|min %}
+        <div style="height:100%;width:{{ uso_pct }}%;border-radius:5px;
+          background:{% if uso_pct < 60 %}#22c55e{% elif uso_pct < 85 %}#f59e0b{% else %}#ef4444{% endif %};
+          transition:width .6s;"></div>
+      </div>
+      <div style="display:flex;justify-content:space-between;font-size:.7rem;color:var(--gray);margin-top:4px;">
+        <span>$0</span><span>${{ "%.0f"|format(ingresos_mes) }}</span>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+
+  {# Metas activas #}
+  {% if mis_metas %}
+  <div style="margin-bottom:16px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+      <span style="font-size:.82rem;font-weight:700;text-transform:uppercase;letter-spacing:.4px;color:var(--gray);">🎯 Metas activas</span>
+      <a href="/objetivos" style="font-size:.75rem;color:var(--terra);text-decoration:none;">Ver todas →</a>
+    </div>
+    {% for meta in mis_metas %}
+    <div style="background:var(--white);border:1.5px solid var(--cream-dark);border-radius:12px;padding:12px 14px;margin-bottom:8px;">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">
+        <span>{{ meta.icono }}</span>
+        <span style="font-size:.86rem;font-weight:600;flex:1;">{{ meta.titulo }}</span>
+        <span style="font-size:.8rem;font-weight:700;color:{{ meta.color or '#4361ee' }};">{{ meta.pct }}%</span>
+      </div>
+      <div style="height:6px;background:var(--cream-dark);border-radius:3px;overflow:hidden;">
+        <div style="height:100%;width:{{ meta.pct }}%;background:{{ meta.color or '#4361ee' }};border-radius:3px;"></div>
+      </div>
+      {% if meta.ahorro_semanal is not none %}
+      <div style="font-size:.72rem;color:var(--text-secondary);margin-top:5px;">
+        Faltan ${{ "%.0f"|format(meta.falta) }} · Ahorrá ${{ "%.0f"|format(meta.ahorro_semanal) }}/semana
+        {% if meta.dias_restantes is not none %}· {{ meta.dias_restantes }}d restantes{% endif %}
+      </div>
+      {% endif %}
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  {# Registrar movimiento — estilo fintech #}
+  <div class="card" style="margin-bottom:16px;border-radius:14px;">
+    <div class="card-header" style="font-weight:700;font-size:.88rem;">📊 Nuevo movimiento</div>
+    <div class="card-body">
+      <form method="POST" action="/finanzas/menor/movimiento">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;">
+          <div class="form-group" style="grid-column:1/-1;margin:0;">
+            <label class="form-label" style="font-size:.75rem;">Descripción</label>
+            <input type="text" name="descripcion" class="form-control" placeholder="Ej: Mesada, café, transporte..." required>
+          </div>
+          <div class="form-group" style="margin:0;">
+            <label class="form-label" style="font-size:.75rem;">Monto</label>
+            <input type="number" name="monto" class="form-control" step="0.01" min="0.01" placeholder="$0.00" required>
+          </div>
+          <div class="form-group" style="margin:0;">
+            <label class="form-label" style="font-size:.75rem;">Tipo</label>
+            <select name="tipo" class="form-control">
+              <option value="ingreso">↑ Ingreso</option>
+              <option value="egreso">↓ Gasto</option>
+            </select>
+          </div>
+          <div class="form-group" style="margin:0;">
+            <label class="form-label" style="font-size:.75rem;">Categoría</label>
+            <select name="categoria" class="form-control">
+              <option value="mesada">Mesada</option>
+              <option value="trabajo">Trabajo/rebusque</option>
+              <option value="regalo">Regalo</option>
+              <option value="transporte">Transporte</option>
+              <option value="comida">Comida</option>
+              <option value="entretenimiento">Entretenimiento</option>
+              <option value="ropa">Ropa</option>
+              <option value="ahorro">Ahorro</option>
+              <option value="cuota">Cuota</option>
+              <option value="otro">Otro</option>
+            </select>
+          </div>
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%;font-size:.88rem;">Registrar</button>
+      </form>
+    </div>
+  </div>
+
+  {# Movimientos recientes — estilo lista fintech #}
+  {% if movimientos %}
+  <div class="card" style="border-radius:14px;">
+    <div class="card-header" style="font-weight:700;font-size:.88rem;">📋 Movimientos recientes</div>
+    <div class="card-body" style="padding:4px 16px;">
+      {% for m in movimientos %}
+      <div class="fintech-row">
+        <div style="width:36px;height:36px;border-radius:10px;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:.9rem;
+          background:{{ '#dcfce7' if m.tipo=='ingreso' else '#fee2e2' }};">
+          {{ '↑' if m.tipo=='ingreso' else '↓' }}
+        </div>
+        <div style="flex:1;min-width:0;">
+          <div style="font-size:.84rem;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ m.descripcion }}</div>
+          <div style="font-size:.7rem;color:var(--gray);">{{ m.fecha }}</div>
+        </div>
+        {% if m.categoria %}
+        <span class="badge-cat" style="background:var(--cream);color:var(--gray);">{{ m.categoria }}</span>
+        {% endif %}
+        <div style="font-weight:700;font-size:.9rem;color:{{ '#16a34a' if m.tipo=='ingreso' else '#dc2626' }};flex-shrink:0;">
+          {{ '+' if m.tipo=='ingreso' else '-' }}${{ "%.2f"|format(m.monto) }}
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+
+</div>
+{% endif %}
+
+{% endblock %}

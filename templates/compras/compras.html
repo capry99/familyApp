@@ -1,0 +1,185 @@
+{% extends 'sistema/base.html' %}
+{% block titulo %}Compras — FamilyApp
+<script>
+function marcarComprado(itemId, nombre, precio) {
+  if (precio > 0) {
+    var registrar = confirm(
+      '¿Marcar "' + nombre + '" como comprado?\n\n' +
+      '¿Registrar también como egreso en Finanzas? ($' + precio.toFixed(2) + ')\n\n' +
+      'Aceptar = sí registrar egreso\nCancelar = solo marcar comprado'
+    );
+    var form = document.getElementById('mark-form-' + itemId);
+    if (registrar) {
+      form.querySelector('[name="registrar_egreso"]').value = '1';
+    }
+    form.submit();
+  } else {
+    document.getElementById('mark-form-' + itemId).submit();
+  }
+}
+</script>
+
+{% endblock %}
+{% block titulo_pagina %}Compras{% endblock %}
+
+{% block content %}
+
+{% set pendientes = lista_compras | selectattr("comprado", "equalto", false) | list %}
+{% set comprados  = lista_compras | selectattr("comprado", "equalto", true)  | list %}
+
+<div class="page-header">
+  <div class="page-title">
+    🛒 Lista de compras
+    <small>{{ pendientes|length }} pendiente{{ 's' if pendientes|length != 1 }} · {{ comprados|length }} comprado{{ 's' if comprados|length != 1 }}</small>
+  </div>
+</div>
+
+<!-- ── Formulario agregar ── -->
+<details style="margin-bottom:20px;">
+  <summary style="cursor:pointer;font-weight:600;padding:12px 16px;background:var(--white);border:1.5px solid var(--cream-dark);border-radius:var(--radius);list-style:none;display:flex;align-items:center;gap:8px;">
+    ➕ Agregar producto
+  </summary>
+  <div style="background:var(--white);border:1.5px solid var(--cream-dark);border-top:none;border-radius:0 0 var(--radius) var(--radius);padding:20px;">
+    <form method="POST" action="/compras/agregar">
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Producto</label>
+          <input type="text" name="nombre" class="form-control" required placeholder="Ej: Yerba mate">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Lugar sugerido</label>
+          <input type="text" name="lugar" class="form-control" placeholder="Ej: Supermercado">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Cantidad</label>
+          <input type="number" name="cantidad" min="1" class="form-control" required placeholder="1">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Unidad</label>
+          <select name="unidad" class="form-control">
+            <option value="un">Unidades</option>
+            <option value="kg">kg</option>
+            <option value="g">g</option>
+            <option value="L">Litros</option>
+            <option value="pack">Pack</option>
+            <option value="otro">Otro</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Descripción (opcional)</label>
+          <input type="text" name="descripcion" class="form-control" placeholder="Notas adicionales">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Tipo de lista</label>
+          <select name="tipo_lista" class="form-control">
+            <option value="personal">Personal</option>
+            <option value="familiar">Familiar 👨‍👩‍👧</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Precio (opcional)</label>
+        <input type="number" name="precio" step="0.01" min="0" class="form-control" placeholder="0.00">
+      </div>
+      <button type="submit" class="btn btn-primary">Agregar a la lista</button>
+    </form>
+  </div>
+</details>
+
+<!-- ── Lista ── -->
+<form method="POST" action="/compras/actualizar">
+  {% if pendientes %}
+  <div style="margin-bottom:16px;">
+    <h3 style="font-size:.82rem;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--gray);margin-bottom:10px;">Pendientes ({{ pendientes|length }})</h3>
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th style="width:40px;">✔</th>
+            <th>Producto</th>
+            <th>Cant.</th>
+            <th>Unidad</th>
+            <th>Descripción</th>
+            <th>Lugar</th>
+            <th>Precio</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for item in pendientes %}
+          <tr>
+            <td><input type="checkbox" name="comprado_{{ item.id }}" style="width:16px;height:16px;cursor:pointer;accent-color:var(--green);"></td>
+            <td><strong>{{ item.nombre }}</strong></td>
+            <td>{{ item.cantidad }}</td>
+            <td style="color:var(--gray);">{{ item.unidad }}</td>
+            <td style="color:var(--gray);font-size:.82rem;">{{ item.descripcion or '—' }}</td>
+            <td style="font-size:.82rem;">{{ item.lugar or '—' }}</td>
+            <td style="font-size:.82rem;color:var(--green);font-weight:600;">
+              {% if item.precio %}\${{ "%.2f"|format(item.precio) }}{% else %}—{% endif %}
+            </td>
+            <td>
+              {# Botón individual con lógica de egreso #}
+              <form method="POST" action="/compras/marcar/{{ item.id }}" style="margin:0;" id="mark-form-{{ item.id }}">
+                <input type="hidden" name="registrar_egreso" value="0">
+                <button type="button"
+                        onclick="marcarComprado({{ item.id }}, '{{ item.nombre|e }}', {{ item.precio or 0 }})"
+                        style="background:var(--green-pale);color:var(--green);border:1px solid var(--green);
+                               border-radius:var(--radius-sm);padding:3px 10px;cursor:pointer;font-size:.78rem;
+                               white-space:nowrap;">✓ Marcar</button>
+              </form>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  {% endif %}
+
+  {% if comprados %}
+  <div style="margin-bottom:16px;">
+    <h3 style="font-size:.82rem;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--gray);margin-bottom:10px;">Ya comprado ({{ comprados|length }})</h3>
+    <div class="table-wrapper" style="opacity:.65;">
+      <table>
+        <tbody>
+          {% for item in comprados %}
+          <tr style="text-decoration:line-through;color:var(--gray);">
+            <td style="width:40px;"><input type="checkbox" name="comprado_{{ item.id }}" checked style="width:16px;height:16px;accent-color:var(--green);"></td>
+            <td>{{ item.nombre }}</td>
+            <td>{{ item.cantidad }}</td>
+            <td>{{ item.unidad }}</td>
+            <td>{{ item.descripcion or '—' }}</td>
+            <td>{{ item.lugar or '—' }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  {% endif %}
+
+  {% if not pendientes and not comprados %}
+  <div class="alert-empty">
+    <span style="font-size:2rem;">🛒</span><br>
+    La lista está vacía. ¡Agregá productos arriba!
+  </div>
+  {% endif %}
+
+  {% if lista_compras %}
+  <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px;">
+    <button type="submit" class="btn btn-primary">✅ Marcar comprados</button>
+  </div>
+  {% endif %}
+</form>
+
+{% if lista_compras %}
+<form method="POST" action="/compras/limpiar" style="margin-top:8px;" onsubmit="return confirm('¿Limpiar toda la lista?')">
+  <button type="submit" class="btn btn-danger btn-sm">🗑️ Limpiar lista completa</button>
+</form>
+{% endif %}
+
+{% endblock %}

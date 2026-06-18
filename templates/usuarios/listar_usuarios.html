@@ -1,0 +1,57 @@
+{% extends 'sistema/base.html' %}
+{% block titulo %}Usuarios — FamilyApp{% endblock %}
+{% block titulo_pagina %}Integrantes{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="page-title">👥 Todos los integrantes</div>
+  <a href="/usuarios/agregar" class="btn btn-primary">➕ Agregar</a>
+</div>
+
+<div class="table-wrapper">
+  <table>
+    <thead>
+      <tr>
+        <th>Nombre</th>
+        <th>Parentesco</th>
+        <th>Edad</th>
+        <th>Módulos</th>
+        <th>Estado</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for u in lista %}
+      <tr>
+        <td><strong>{{ u.nombre }}</strong></td>
+        <td>{{ u.parentesco }}</td>
+        <td>{{ u.edad }}</td>
+        <td style="font-size:.78rem;color:var(--gray)">{{ u.perfil or '—' }}</td>
+        <td>
+          {% if u.activo %}
+          <span class="badge badge-green">Activo</span>
+          {% else %}
+          <span class="badge badge-gray">Inactivo</span>
+          {% endif %}
+        </td>
+        <td style="text-align:right;white-space:nowrap;">
+          <a href="/usuarios/ficha/{{ u.id }}" class="btn btn-ghost btn-sm">Ver</a>
+          <a href="/usuarios/editar/{{ u.id }}" class="btn btn-outline btn-sm">✏️</a>
+          {% if u.activo %}
+          <form method="POST" action="/usuarios/desactivar/{{ u.id }}" style="display:inline;" onsubmit="return confirm('¿Desactivar a {{ u.nombre }}?')">
+            <button type="submit" class="btn btn-sm" style="background:var(--terra-light);color:var(--terra);">🔕</button>
+          </form>
+          {% else %}
+          <form method="POST" action="/usuarios/reactivar/{{ u.id }}" style="display:inline;">
+            <button type="submit" class="btn btn-sm badge-green">↩️</button>
+          </form>
+          {% endif %}
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="6" style="text-align:center;color:var(--gray);padding:24px;">No hay integrantes registrados.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

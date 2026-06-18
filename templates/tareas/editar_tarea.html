@@ -1,0 +1,66 @@
+{% extends 'sistema/base.html' %}
+{% block titulo %}Editar Tarea — FamilyApp{% endblock %}
+{% block titulo_pagina %}Editar Tarea{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="page-title">✏️ Editar tarea</div>
+  <a href="/tareas" class="btn btn-outline">← Volver</a>
+</div>
+
+<div class="card" style="max-width:600px;">
+  <div class="card-body">
+    <form method="POST" action="/tareas/editar/{{ tarea.id }}">
+      <div class="form-group">
+        <label class="form-label">Descripción *</label>
+        <input type="text" name="descripcion" class="form-control" value="{{ tarea.descripcion }}" required>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Fecha *</label>
+          <input type="date" name="fecha" class="form-control" value="{{ tarea.fecha }}" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Hora</label>
+          <input type="time" name="hora" class="form-control" value="{{ tarea.hora }}">
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Prioridad</label>
+        <select name="prioridad" class="form-control">
+          <option value="baja" {% if tarea.prioridad == 'baja' %}selected{% endif %}>🟢 Baja</option>
+          <option value="media" {% if tarea.prioridad == 'media' %}selected{% endif %}>🟡 Media</option>
+          <option value="alta" {% if tarea.prioridad == 'alta' %}selected{% endif %}>🔴 Alta</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Asignados</label>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;padding:10px;background:var(--cream);border-radius:var(--radius-sm);">
+          {% for u in usuarios %}
+          <label style="display:flex;align-items:center;gap:5px;cursor:pointer;font-size:.88rem;">
+            <input type="checkbox" name="asignados" value="{{ u.id }}"
+              {% if u.id|string in tarea.asignados_lista %}checked{% endif %}>
+            {{ u.nombre }}
+          </label>
+          {% endfor %}
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Notas</label>
+        <textarea name="notas" class="form-control" rows="2">{{ tarea.notas or '' }}</textarea>
+      </div>
+      <div class="form-group">
+        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:.9rem;">
+          <input type="checkbox" name="requiere_confirmacion"
+            {% if tarea.requiere_confirmacion %}checked{% endif %}>
+          Requiere confirmación del administrador
+        </label>
+      </div>
+      <div style="display:flex;gap:10px;margin-top:8px;">
+        <button type="submit" class="btn btn-primary">💾 Guardar cambios</button>
+        <a href="/tareas" class="btn btn-outline">Cancelar</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

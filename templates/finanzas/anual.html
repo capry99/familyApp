@@ -1,0 +1,120 @@
+{% extends "sistema/base.html" %}
+{% block titulo %}Resumen Anual{% endblock %}
+{% block titulo_pagina %}📈 Año {{ anio }}{% endblock %}
+{% block extra_css %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h1 class="page-title">📈 Resumen {{ anio }}</h1>
+  <div style="display:flex;gap:8px;">
+    <a href="/finanzas/anual?anio={{ anio_ant }}" class="btn btn-ghost">← {{ anio_ant }}</a>
+    {% if anio < anio_actual %}
+    <a href="/finanzas/anual?anio={{ anio_sig }}" class="btn btn-ghost">{{ anio_sig }} →</a>
+    {% endif %}
+    <a href="/finanzas" class="btn btn-ghost">← Finanzas</a>
+  </div>
+</div>
+
+<!-- Gráfico de líneas: ingresos vs egresos -->
+<div class="card" style="margin-bottom:16px;padding:16px;">
+  <h3 style="font-size:.88rem;margin-bottom:12px;">📊 Ingresos vs Egresos por mes</h3>
+  <canvas id="graficoLineas" height="120"></canvas>
+</div>
+
+<!-- Tabla resumen mensual -->
+<div class="card" style="padding:0;overflow:auto;margin-bottom:16px;">
+  <table style="width:100%;border-collapse:collapse;font-size:.78rem;min-width:700px;">
+    <thead>
+      <tr style="background:var(--cream);color:var(--gray);text-transform:uppercase;font-size:.7rem;">
+        <th style="padding:8px 10px;text-align:left;position:sticky;left:0;background:var(--cream);">Mes</th>
+        <th style="padding:8px 10px;text-align:right;color:var(--forest);">Ingresos</th>
+        <th style="padding:8px 10px;text-align:right;color:#e53935;">Egresos</th>
+        <th style="padding:8px 10px;text-align:right;">Balance</th>
+        {% for r in rubros %}<th style="padding:8px 10px;text-align:right;">{{ r.nombre }}</th>{% endfor %}
+      </tr>
+    </thead>
+    <tbody>
+      {% for m in meses %}
+      <tr style="border-bottom:1px solid var(--cream-dark);">
+        <td style="padding:8px 10px;font-weight:600;position:sticky;left:0;background:var(--white);">{{ m.mes_nombre }}</td>
+        <td style="padding:8px 10px;text-align:right;color:var(--forest);">${{ "%.0f"|format(m.ingresos) }}</td>
+        <td style="padding:8px 10px;text-align:right;color:#e53935;">${{ "%.0f"|format(m.egresos) }}</td>
+        <td style="padding:8px 10px;text-align:right;font-weight:600;
+                   color:{% if m.balance >= 0 %}var(--forest){% else %}#e53935{% endif %};">
+          ${{ "%.0f"|format(m.balance) }}
+        </td>
+        {% for rb in m.rubros %}
+        <td style="padding:8px 10px;text-align:right;
+                   {% if rb.sobre %}background:#fde;color:#c00;{% elif rb.bajo %}background:#e8fde;color:#2e7d32;{% endif %}">
+          ${{ "%.0f"|format(rb.gasto) }}
+        </td>
+        {% endfor %}
+      </tr>
+      {% endfor %}
+      <!-- Totales -->
+      <tr style="background:var(--cream);font-weight:700;">
+        <td style="padding:8px 10px;position:sticky;left:0;background:var(--cream);">Total</td>
+        <td style="padding:8px 10px;text-align:right;color:var(--forest);">${{ "%.0f"|format(meses|sum(attribute='ingresos')) }}</td>
+        <td style="padding:8px 10px;text-align:right;color:#e53935;">${{ "%.0f"|format(meses|sum(attribute='egresos')) }}</td>
+        <td style="padding:8px 10px;text-align:right;">${{ "%.0f"|format(meses|sum(attribute='balance')) }}</td>
+        {% for r in rubros %}
+        <td style="padding:8px 10px;text-align:right;">—</td>
+        {% endfor %}
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+<!-- Gráfico barras por rubro -->
+{% if rubros %}
+<div class="card" style="padding:16px;margin-bottom:16px;">
+  <h3 style="font-size:.88rem;margin-bottom:12px;">📊 Gastos por rubro por mes</h3>
+  <canvas id="graficoRubros" height="160"></canvas>
+</div>
+{% endif %}
+
+<script>
+var labels = {{ meses | map(attribute='mes_nombre') | list | tojson }};
+var ingresos = {{ meses | map(attribute='ingresos') | list | tojson }};
+var egresos  = {{ meses | map(attribute='egresos') | list | tojson }};
+
+new Chart(document.getElementById('graficoLineas'), {
+  type: 'line',
+  data: {
+    labels: labels,
+    datasets: [
+      { label: 'Ingresos', data: ingresos, borderColor: '#388e3c', backgroundColor: 'rgba(56,142,60,.1)', tension: .3, fill: true },
+      { label: 'Egresos',  data: egresos,  borderColor: '#e53935', backgroundColor: 'rgba(229,57,53,.1)',  tension: .3, fill: true },
+    ]
+  },
+  options: { responsive: true, plugins: { legend: { position: 'top' } } }
+});
+
+{% if rubros %}
+var rubrosNombres = {{ rubros | map(attribute='nombre') | list | tojson }};
+var rubrosColores = {{ rubros | map(attribute='color') | list | tojson }};
+var rubrosDatasets = rubrosNombres.map(function(nombre, i) {
+  return {
+    label: nombre,
+    data: {{ meses | tojson }}.map(function(m) {
+      var rb = m.rubros.find(function(r) { return r.nombre === nombre; });
+      return rb ? rb.gasto : 0;
+    }),
+    backgroundColor: rubrosColores[i] + 'cc',
+    borderColor:     rubrosColores[i],
+    borderWidth: 1,
+  };
+});
+new Chart(document.getElementById('graficoRubros'), {
+  type: 'bar',
+  data: { labels: labels, datasets: rubrosDatasets },
+  options: {
+    responsive: true,
+    plugins: { legend: { position: 'top' } },
+    scales: { x: { stacked: true }, y: { stacked: true } }
+  }
+});
+{% endif %}
+</script>
+{% endblock %}

@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Configuración inicial — FamilyApp</title>
+  <link rel="stylesheet" href="/static/css/estilos.css">
+  <style>
+    body { display:flex; align-items:center; justify-content:center; min-height:100vh; background:var(--bg-dark,#1a1a2e); }
+    .setup-card { background:var(--card-bg,#16213e); border-radius:16px; padding:2rem; max-width:460px; width:100%; box-shadow:0 8px 32px rgba(0,0,0,.4); }
+    .setup-title { font-size:1.5rem; font-weight:700; margin-bottom:.25rem; }
+    .setup-sub   { color:var(--text-muted,#8892b0); font-size:.9rem; margin-bottom:1.5rem; }
+    .role-cards  { display:grid; grid-template-columns:1fr 1fr; gap:.75rem; margin-bottom:1.5rem; }
+    .role-card   { border:2px solid var(--border,#2d3561); border-radius:10px; padding:.9rem .75rem; text-align:center; cursor:pointer; transition:.2s; }
+    .role-card:hover, .role-card.selected { border-color:var(--accent,#4361ee); background:rgba(67,97,238,.12); }
+    .role-card input[type=radio] { display:none; }
+    .role-icon   { font-size:1.8rem; display:block; margin-bottom:.3rem; }
+    .role-label  { font-size:.82rem; font-weight:600; }
+    .role-desc   { font-size:.72rem; color:var(--text-muted,#8892b0); margin-top:.2rem; }
+    .alert-info  { background:rgba(67,97,238,.15); border:1px solid rgba(67,97,238,.4); border-radius:8px; padding:.75rem 1rem; font-size:.83rem; margin-bottom:1.25rem; color:var(--text,#e2e8f0); }
+  </style>
+</head>
+<body>
+<div class="setup-card">
+  <div class="setup-title">👋 Bienvenido/a a FamilyApp</div>
+  <div class="setup-sub">Configuración inicial — creá tu cuenta de administrador</div>
+
+  {% with messages = get_flashed_messages() %}
+    {% if messages %}
+      <div class="alert-info">{{ messages[0] }}</div>
+    {% endif %}
+  {% endwith %}
+
+  <form method="POST" action="/usuarios/crear">
+    <div class="form-group" style="margin-bottom:1rem;">
+      <label class="form-label">Tu nombre</label>
+      <input type="text" name="nombre" class="form-control" required autofocus placeholder="Ej: Juan">
+    </div>
+
+    <div class="form-group" style="margin-bottom:1rem;">
+      <label class="form-label">Contraseña</label>
+      <input type="password" name="clave" class="form-control" required>
+    </div>
+
+    <div class="form-group" style="margin-bottom:1rem;">
+      <label class="form-label">Fecha de nacimiento</label>
+      <input type="date" name="nacimiento" class="form-control" required>
+    </div>
+
+    <label class="form-label" style="margin-bottom:.6rem;">¿Cómo vas a usar la app?</label>
+    <div class="role-cards" id="role-cards">
+      <label class="role-card selected" onclick="selectRole(this,'individual')">
+        <input type="radio" name="parentesco" value="individual" checked>
+        <span class="role-icon">🧍</span>
+        <div class="role-label">Solo/a</div>
+        <div class="role-desc">Uso individual, sin familia</div>
+      </label>
+      <label class="role-card" onclick="selectRole(this,'padre')">
+        <input type="radio" name="parentesco" value="padre">
+        <span class="role-icon">👨‍👧</span>
+        <div class="role-label">Padre</div>
+        <div class="role-desc">Administro mi familia</div>
+      </label>
+      <label class="role-card" onclick="selectRole(this,'madre')">
+        <input type="radio" name="parentesco" value="madre">
+        <span class="role-icon">👩‍👧</span>
+        <div class="role-label">Madre</div>
+        <div class="role-desc">Administro mi familia</div>
+      </label>
+      <label class="role-card" onclick="selectRole(this,'otro')">
+        <input type="radio" name="parentesco" value="otro">
+        <span class="role-icon">👤</span>
+        <div class="role-label">Otro</div>
+        <div class="role-desc">Otro rol familiar</div>
+      </label>
+    </div>
+
+    <div id="info-individual" class="alert-info" style="display:block;">
+      💡 Si en el futuro agregás hijos/as, tu perfil se actualizará automáticamente a <strong>Padre/Madre</strong>.
+    </div>
+
+    <button type="submit" class="btn btn-primary" style="width:100%;margin-top:.5rem;">Crear mi cuenta →</button>
+  </form>
+</div>
+
+<script>
+function selectRole(card, val) {
+  document.querySelectorAll('.role-card').forEach(c => c.classList.remove('selected'));
+  card.classList.add('selected');
+  card.querySelector('input[type=radio]').checked = true;
+  document.getElementById('info-individual').style.display = val === 'individual' ? 'block' : 'none';
+}
+</script>
+</body>
+</html>

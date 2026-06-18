@@ -1,0 +1,78 @@
+{% extends "sistema/base.html" %}
+{% block titulo %}Notificaciones{% endblock %}
+{% block titulo_pagina %}🔔 Notificaciones{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1 class="page-title">🔔 Notificaciones</h1>
+  <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+    <form method="post" action="/notificaciones/limpiar" style="margin:0;">
+      <button class="btn btn-ghost" style="font-size:.8rem;">🗑️ Limpiar leídas &gt;30 días</button>
+    </form>
+  </div>
+</div>
+
+<!-- Filtros -->
+<div class="card" style="margin-bottom:16px;padding:12px 16px;">
+  <form method="get" style="display:flex;gap:12px;flex-wrap:wrap;align-items:center;">
+    <select name="tipo" class="form-control" style="width:auto;">
+      <option value="">Todos los tipos</option>
+      <option value="evento" {% if tipo=='evento' %}selected{% endif %}>📅 Eventos</option>
+      <option value="turno_medico" {% if tipo=='turno_medico' %}selected{% endif %}>🏥 Turnos médicos</option>
+      <option value="tarea_turno" {% if tipo=='tarea_turno' %}selected{% endif %}>📝 Tareas</option>
+      <option value="documento_vence" {% if tipo=='documento_vence' %}selected{% endif %}>📁 Documentos</option>
+    </select>
+    <select name="estado" class="form-control" style="width:auto;">
+      <option value="todas" {% if estado=='todas' %}selected{% endif %}>Todas</option>
+      <option value="no_leidas" {% if estado=='no_leidas' %}selected{% endif %}>No leídas</option>
+      <option value="leidas" {% if estado=='leidas' %}selected{% endif %}>Leídas</option>
+    </select>
+    <button class="btn btn-primary" style="padding:6px 16px;">Filtrar</button>
+  </form>
+</div>
+
+{% if notificaciones %}
+<div class="card" style="padding:0;overflow:hidden;">
+  {% for n in notificaciones %}
+  <div class="notif-item {% if not n.leido %}notif-unread{% endif %}"
+       style="display:flex;align-items:flex-start;gap:12px;padding:14px 16px;border-bottom:1px solid var(--cream-dark);{% if not n.leido %}background:rgba(46,134,171,.06);{% endif %}">
+    <span style="font-size:1.4rem;flex-shrink:0;">
+      {% if n.tipo == 'evento' %}📅
+      {% elif n.tipo == 'turno_medico' %}🏥
+      {% elif n.tipo == 'tarea_turno' %}📝
+      {% elif n.tipo == 'documento_vence' %}📁
+      {% else %}🔔{% endif %}
+    </span>
+    <div style="flex:1;min-width:0;">
+      <div style="font-weight:{% if not n.leido %}600{% else %}400{% endif %};font-size:.9rem;">
+        {{ n.titulo }}
+        {% if not n.leido %}<span style="display:inline-block;width:8px;height:8px;background:#e53935;border-radius:50%;margin-left:6px;vertical-align:middle;"></span>{% endif %}
+      </div>
+      <div style="font-size:.82rem;color:var(--gray);margin-top:2px;">{{ n.mensaje }}</div>
+      <div style="font-size:.75rem;color:var(--gray-light);margin-top:4px;">{{ n.creado[:16] if n.creado else '' }}</div>
+    </div>
+    {% if n.url %}
+    <a href="{{ n.url }}" class="btn btn-ghost" style="font-size:.78rem;padding:4px 10px;flex-shrink:0;">Ver →</a>
+    {% endif %}
+  </div>
+  {% endfor %}
+</div>
+
+<!-- Paginación -->
+{% if total_pags > 1 %}
+<div style="display:flex;justify-content:center;gap:8px;margin-top:16px;">
+  {% for p in range(1, total_pags+1) %}
+  <a href="?p={{ p }}&tipo={{ tipo }}&estado={{ estado }}"
+     class="btn {% if p == pagina %}btn-primary{% else %}btn-ghost{% endif %}"
+     style="padding:4px 12px;">{{ p }}</a>
+  {% endfor %}
+</div>
+{% endif %}
+
+{% else %}
+<div class="card" style="text-align:center;padding:40px;color:var(--gray);">
+  <div style="font-size:2.5rem;margin-bottom:12px;">🔔</div>
+  <p>No hay notificaciones{% if tipo or estado != 'todas' %} con ese filtro{% endif %}.</p>
+</div>
+{% endif %}
+{% endblock %}

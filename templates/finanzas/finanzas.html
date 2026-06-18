@@ -1,0 +1,722 @@
+{% extends 'sistema/base.html' %}
+{% block titulo %}Finanzas — FamilyApp
+{# ── Presupuesto vs Real ── #}
+{% if presupuesto %}
+<div class="card" style="margin-top:16px;padding:16px;">
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
+    <h3 style="font-size:.88rem;margin:0;">📊 Presupuesto vs Real — {{ mes_actual }}</h3>
+    {% if usuario_logueado.es_admin %}
+    <a href="/finanzas/presupuesto" class="btn btn-ghost" style="font-size:.75rem;padding:3px 10px;">⚙️ Configurar
+      rubros</a>
+    {% endif %}
+  </div>
+  <canvas id="graficoPresupuesto" height="140"></canvas>
+  <div style="margin-top:14px;display:grid;gap:8px;">
+    {% for r in presupuesto %}
+    <div>
+      <div style="display:flex;justify-content:space-between;font-size:.78rem;margin-bottom:3px;">
+        <span style="display:flex;align-items:center;gap:6px;">
+          <span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:{{ r.color }};"></span>
+          {{ r.nombre }}
+        </span>
+        <span>
+          <strong>${{ "%.0f"|format(r.gasto_real) }}</strong>
+          <span style="color:var(--gray);"> / {{ r.porcentaje_objetivo }}% obj.</span>
+          {% if r.sobre_objetivo %}
+          <span style="color:#e53935;font-size:.72rem;margin-left:4px;">▲ +{{ r.variacion }}%</span>
+          {% elif r.variacion < -1 %} <span style="color:var(--forest);font-size:.72rem;margin-left:4px;">▼ {{
+            r.variacion }}%</span>
+        {% endif %}
+        </span>
+      </div>
+      <div style="background:var(--cream-dark);border-radius:4px;height:10px;position:relative;overflow:hidden;">
+        <!-- Barra objetivo (fondo) -->
+        <div style="position:absolute;left:0;top:0;height:100%;
+                    width:{{ [r.porcentaje_objetivo, 100]|min }}%;
+                    background:var(--cream-dark);border-right:2px dashed {{ r.color }};"></div>
+        <!-- Barra real -->
+        <div style="position:absolute;left:0;top:0;height:100%;
+                    width:{{ [r.real_pct, 100]|min }}%;
+                    background:{% if r.sobre_objetivo %}#e53935{% else %}var(--forest){% endif %};
+                    border-radius:4px;opacity:.8;"></div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script>
+  function toggleFormFecha() {
+  var f = document.getElementById("form-fecha");
+  if (f) f.style.display = (f.style.display === "none" || f.style.display === "") ? "block" : "none";
+}
+function toggleCobro() {
+    ['cobro-form', 'cobro-form-2'].forEach(function (id) {
+      var form = document.getElementById(id);
+      if (form) {
+        form.style.display = (form.style.display === 'none' || form.style.display === '') ? 'block' : 'none';
+      }
+    });
+  }
+  function toggleMesDropdown() {
+    var dd = document.getElementById('mes-dropdown');
+    dd.style.display = dd.style.display === 'none' ? 'block' : 'none';
+  }
+  document.addEventListener('click', function (e) {
+    var dd = document.getElementById('mes-dropdown');
+    if (dd && !dd.contains(e.target) && !e.target.closest('button[onclick]')) dd.style.display = 'none';
+  });
+
+  {% if presupuesto %}
+  (function () {
+    var t = window.getChartTheme ? window.getChartTheme() : {};
+    new Chart(document.getElementById('graficoPresupuesto'), {
+      type: 'bar',
+      data: {
+        labels: {{ presupuesto | map(attribute = 'nombre') | list | tojson }},
+  datasets: [
+    {
+      label: 'Objetivo %',
+      data: {{ presupuesto | map(attribute = 'porcentaje_objetivo') | list | tojson }},
+    backgroundColor: t.neutralColor || 'rgba(0,0,0,.07)',
+    borderColor: t.neutralBorder || 'rgba(0,0,0,.15)',
+    borderWidth: 1,
+    borderRadius: 4,
+        },
+    {
+      label: 'Real %',
+      data: {{ presupuesto | map(attribute = 'real_pct') | list | tojson }},
+    backgroundColor: {{ presupuesto | map(attribute = 'sobre_objetivo') | list | tojson }}.map(function (s) {
+      return s ? (t.dangerColor || 'rgba(248,113,113,.75)') : (t.successColor || 'rgba(13,148,136,.75)');
+    }),
+    borderWidth: 0,
+    borderRadius: 4,
+        }
+  ]
+    },
+  options: Object.assign({
+    responsive: true,
+    plugins: { legend: { position: 'top' } },
+    scales: { y: { title: { display: true, text: '%', color: t.textSec } } }
+  }, t.defaults || {})
+  });
+}) ();
+  {% endif %}
+</script>
+
+{% endblock %}
+{% block titulo_pagina %}Finanzas{% endblock %}
+
+{% block content %}
+
+{# ═══════════════════════════════════════
+TOGGLE FAMILIAR | INDIVIDUAL
+═══════════════════════════════════════ #}
+{# ═══════════════════════════════════════
+TOGGLE FAMILIAR | INDIVIDUAL
+Solo se muestra si el usuario NO es individual único
+═══════════════════════════════════════ #}
+{% if not solo_individual %}
+<div style="display:flex;background:var(--cream);border-radius:var(--radius);padding:3px;margin-bottom:16px;gap:3px;">
+  <button id="btn-fam" onclick="setScope('familiar')" style="flex:1;padding:8px;border:none;border-radius:calc(var(--radius) - 2px);
+                 cursor:pointer;font-size:.85rem;font-weight:600;transition:all .15s;
+                 background:var(--white);box-shadow:var(--shadow);">
+    👨‍👩‍👧‍👦 Familiar
+  </button>
+  <button id="btn-ind" onclick="setScope('individual')" style="flex:1;padding:8px;border:none;border-radius:calc(var(--radius) - 2px);
+                 cursor:pointer;font-size:.85rem;font-weight:600;transition:all .15s;
+                 background:transparent;">
+    👤 Individual
+  </button>
+</div>
+{% endif %}
+
+{# ═══════════════════════════════════════
+TARJETAS RESUMEN: Ingresos / Egresos / Balance
+═══════════════════════════════════════ #}
+<div id="scope-familiar" {% if solo_individual %}style="display:none;" {% endif %}>
+  <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:10px;">
+    <div
+      style="background:var(--white);border:1.5px solid #d4edda;border-radius:var(--radius);padding:12px;box-shadow:var(--shadow);text-align:center;">
+      <div
+        style="font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--gray);margin-bottom:4px;">
+        Ingresos</div>
+      <div style="font-size:1.1rem;font-weight:700;font-family:'JetBrains Mono',monospace;font-feature-settings:"
+        tnum";color:var(--green);">${{ "%.0f"|format(ing_fam) }}</div>
+    </div>
+    <div
+      style="background:var(--white);border:1.5px solid #f8d7da;border-radius:var(--radius);padding:12px;box-shadow:var(--shadow);text-align:center;">
+      <div
+        style="font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--gray);margin-bottom:4px;">
+        Egresos</div>
+      <div style="font-size:1.1rem;font-weight:700;font-family:'JetBrains Mono',monospace;font-feature-settings:"
+        tnum";color:var(--terra);">${{ "%.0f"|format(eg_fam) }}</div>
+    </div>
+    <div
+      style="background:var(--white);border:1.5px solid {{ '#d4edda' if balance_fam >= 0 else '#f8d7da' }};border-radius:var(--radius);padding:12px;box-shadow:var(--shadow);text-align:center;">
+      <div
+        style="font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--gray);margin-bottom:4px;">
+        Balance</div>
+      <div style="font-size:1.1rem;font-weight:700;color:{{ 'var(--green)' if balance_fam >= 0 else 'var(--terra)' }};">
+        ${{ "%.0f"|format(balance_fam) }}</div>
+    </div>
+  </div>
+  {# Disponible diario + Próximo cobro — siempre visible, form directo #}
+  <div style="background:var(--white);border:1.5px solid var(--cream-dark);border-radius:var(--radius);padding:12px 16px;margin-bottom:14px;box-shadow:var(--shadow);">
+    <div style="display:flex;align-items:center;gap:12px;margin-bottom:10px;">
+      <div style="flex:1;">
+        <div style="font-size:.7rem;color:var(--gray);margin-bottom:1px;">Disponible diario</div>
+        <div style="font-size:1.4rem;font-weight:700;color:var(--charcoal);">${{ "%.2f"|format(disponible_info.disponible_diario if disponible_info else 0) }}</div>
+      </div>
+      <div style="font-size:.75rem;color:var(--gray);text-align:right;line-height:1.5;">
+        <span style="font-size:1rem;font-weight:700;color:var(--charcoal);">{{ disponible_info.dias_hasta_cobro if disponible_info else 0 }} días</span><br>hasta el próximo cobro
+      </div>
+    </div>
+    <div style="border-top:1px solid var(--cream-dark);padding-top:10px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
+        <span style="font-size:.78rem;color:var(--gray);">📅 Próximo cobro/vencimiento:</span>
+        <span style="font-size:.88rem;font-weight:700;color:var(--terra);">
+          {{ disponible_info.fecha_cobro if disponible_info and disponible_info.fecha_cobro else 'Sin configurar' }}
+        </span>
+      </div>
+      <form action="/finanzas/fecha_rapida" method="POST" style="display:flex;gap:8px;align-items:center;">
+        <input type="date" name="nueva_fecha" class="form-control"
+               value="{{ disponible_info.fecha_cobro if disponible_info and disponible_info.fecha_cobro else '' }}"
+               style="flex:1;font-size:.85rem;padding:7px 10px;" required>
+        <button type="submit" class="btn btn-primary btn-sm" style="white-space:nowrap;padding:7px 14px;">💾 Guardar</button>
+      </form>
+    </div>
+  </div>
+</div>
+
+{# ── SECCIÓN DE AHORRO ── #}
+<div class="card" style="margin-bottom:16px;">
+  <div class="card-header" style="cursor:pointer;" onclick="toggleAhorro()">
+    <div style="display:flex;align-items:center;gap:8px;">
+      <span style="font-size:1.1rem;">🏦</span>
+      <strong>Metas de Ahorro</strong>
+      {% if ahorro_metas %}
+      <span style="font-size:.75rem;color:var(--text-secondary);">{{ ahorro_metas|length }} meta{{ 's' if
+        ahorro_metas|length != 1 }}</span>
+      {% endif %}
+    </div>
+    <span id="ahorro-toggle-icon" style="font-size:.78rem;color:var(--text-secondary);">▼</span>
+  </div>
+  <div id="ahorro-section" style="display:block;">
+    <div class="card-body" style="padding-bottom:8px;">
+      {% if ahorro_metas %}
+      <div style="display:flex;flex-direction:column;gap:10px;margin-bottom:14px;">
+        {% for m in ahorro_metas %}
+        {% set pct = [(m.monto_actual / m.monto_objetivo * 100) if m.monto_objetivo > 0 else 0, 100]|min %}
+        <div style="padding:12px;background:var(--cream);border-radius:10px;border:1px solid var(--border);">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;">
+            <div style="font-weight:600;font-size:.88rem;">{{ m.nombre }}</div>
+            <div style="font-size:.82rem;color:var(--text-secondary);font-family:'JetBrains Mono',monospace;">
+              ${{ "%.0f"|format(m.monto_actual) }} / ${{ "%.0f"|format(m.monto_objetivo) }}
+            </div>
+          </div>
+          <div style="height:8px;background:var(--border);border-radius:4px;overflow:hidden;margin-bottom:8px;">
+            <div
+              style="height:100%;width:{{ pct|round|int }}%;background:{{ m.color or 'var(--primary)' }};border-radius:4px;transition:width .5s;">
+            </div>
+          </div>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+            <span style="font-size:.75rem;color:var(--text-secondary);">{{ pct|round|int }}% completado</span>
+            <div style="display:flex;gap:6px;">
+              <form method="POST" action="/finanzas/ahorro/abonar/{{ m.id }}"
+                style="display:flex;align-items:center;gap:4px;">
+                <input type="number" name="monto" placeholder="$" min="1" step="0.01"
+                  style="width:80px;padding:4px 8px;border:1px solid var(--border);border-radius:6px;font-size:.78rem;background:var(--card-bg);color:var(--text);">
+                <button type="submit" class="btn btn-success btn-sm" style="font-size:.75rem;padding:4px 10px;">+
+                  Abonar</button>
+              </form>
+              {% if usuario_logueado.es_admin %}
+              <form method="POST" action="/finanzas/ahorro/eliminar/{{ m.id }}"
+                onsubmit="return confirm('¿Eliminar esta meta?')">
+                <button type="submit" class="btn btn-sm"
+                  style="background:var(--terra-light);color:var(--terra);font-size:.75rem;padding:4px 8px;">🗑</button>
+              </form>
+              {% endif %}
+            </div>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <p style="color:var(--text-secondary);font-size:.85rem;margin-bottom:12px;">No hay metas de ahorro todavía.</p>
+      {% endif %}
+
+      {# Formulario nueva meta #}
+      <div style="border-top:1px solid var(--border);padding-top:12px;">
+        <div
+          style="font-size:.78rem;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--text-secondary);margin-bottom:8px;">
+          Nueva meta de ahorro</div>
+        <form method="POST" action="/finanzas/ahorro/agregar"
+          style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;">
+          <div style="flex:2;min-width:120px;">
+            <label style="font-size:.75rem;color:var(--text-secondary);display:block;margin-bottom:3px;">Nombre</label>
+            <input type="text" name="nombre" class="form-control" placeholder="Ej: Vacaciones" required
+              style="font-size:.85rem;">
+          </div>
+          <div style="flex:1;min-width:100px;">
+            <label style="font-size:.75rem;color:var(--text-secondary);display:block;margin-bottom:3px;">Objetivo
+              $</label>
+            <input type="number" name="monto_objetivo" class="form-control" placeholder="0" min="1" step="0.01" required
+              style="font-size:.85rem;">
+          </div>
+          <div style="min-width:60px;">
+            <label style="font-size:.75rem;color:var(--text-secondary);display:block;margin-bottom:3px;">Color</label>
+            <input type="color" name="color" value="#0d9488"
+              style="width:42px;height:36px;border:1px solid var(--border);border-radius:6px;cursor:pointer;padding:2px;">
+          </div>
+          <button type="submit" class="btn btn-primary btn-sm" style="align-self:flex-end;padding:9px 14px;">➕ Crear
+            meta</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="scope-individual" {% if not solo_individual %}style="display:none;" {% endif %}>
+  <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:10px;">
+    <div
+      style="background:var(--white);border:1.5px solid #d4edda;border-radius:var(--radius);padding:12px;box-shadow:var(--shadow);text-align:center;">
+      <div
+        style="font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--gray);margin-bottom:4px;">
+        Ingresos</div>
+      <div style="font-size:1.1rem;font-weight:700;font-family:'JetBrains Mono',monospace;font-feature-settings:"
+        tnum";color:var(--green);">${{ "%.0f"|format(ing_ind) }}</div>
+    </div>
+    <div
+      style="background:var(--white);border:1.5px solid #f8d7da;border-radius:var(--radius);padding:12px;box-shadow:var(--shadow);text-align:center;">
+      <div
+        style="font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--gray);margin-bottom:4px;">
+        Egresos</div>
+      <div style="font-size:1.1rem;font-weight:700;font-family:'JetBrains Mono',monospace;font-feature-settings:"
+        tnum";color:var(--terra);">${{ "%.0f"|format(eg_ind) }}</div>
+    </div>
+    <div
+      style="background:var(--white);border:1.5px solid {{ '#d4edda' if balance_ind >= 0 else '#f8d7da' }};border-radius:var(--radius);padding:12px;box-shadow:var(--shadow);text-align:center;">
+      <div
+        style="font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--gray);margin-bottom:4px;">
+        Balance</div>
+      <div style="font-size:1.1rem;font-weight:700;color:{{ 'var(--green)' if balance_ind >= 0 else 'var(--terra)' }};">
+        ${{ "%.0f"|format(balance_ind) }}</div>
+    </div>
+  </div>
+  <div style="background:var(--white);border:1.5px solid var(--cream-dark);border-radius:var(--radius);padding:12px 16px;margin-bottom:14px;box-shadow:var(--shadow);">
+    <div style="display:flex;align-items:center;gap:12px;margin-bottom:10px;">
+      <div style="flex:1;">
+        <div style="font-size:.7rem;color:var(--gray);margin-bottom:1px;">Disponible diario</div>
+        <div style="font-size:1.4rem;font-weight:700;color:var(--charcoal);">${{ "%.2f"|format(disponible_info.disponible_diario if disponible_info else 0) }}</div>
+      </div>
+      <div style="font-size:.75rem;color:var(--gray);text-align:right;line-height:1.5;">
+        <span style="font-size:1rem;font-weight:700;color:var(--charcoal);">{{ disponible_info.dias_hasta_cobro if disponible_info else 0 }} días</span><br>hasta el próximo cobro
+      </div>
+    </div>
+    <div style="border-top:1px solid var(--cream-dark);padding-top:10px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
+        <span style="font-size:.78rem;color:var(--gray);">📅 Próximo cobro/vencimiento:</span>
+        <span style="font-size:.88rem;font-weight:700;color:var(--terra);">
+          {{ disponible_info.fecha_cobro if disponible_info and disponible_info.fecha_cobro else 'Sin configurar' }}
+        </span>
+      </div>
+      <form action="/finanzas/fecha_rapida" method="POST" style="display:flex;gap:8px;align-items:center;">
+        <input type="date" name="nueva_fecha" class="form-control"
+               value="{{ disponible_info.fecha_cobro if disponible_info and disponible_info.fecha_cobro else '' }}"
+               style="flex:1;font-size:.85rem;padding:7px 10px;" required>
+        <button type="submit" class="btn btn-primary btn-sm" style="white-space:nowrap;padding:7px 14px;">💾 Guardar</button>
+      </form>
+    </div>
+  </div>
+</div>
+
+{# ═══════════════════════════════════════
+TABLA DE MOVIMIENTOS
+═══════════════════════════════════════ #}
+<div
+  style="background:var(--white);border:1.5px solid var(--cream-dark);border-radius:var(--radius);margin-bottom:14px;box-shadow:var(--shadow);overflow:hidden;">
+  <div
+    style="padding:10px 14px;border-bottom:1px solid var(--cream-dark);display:flex;align-items:center;justify-content:space-between;">
+    <span
+      style="font-size:.8rem;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--gray);">Movimientos
+      — {{ mes_actual }}</span>
+    <div style="display:flex;gap:6px;">
+      <a href="/finanzas/exportar/{{ mes_actual }}"
+        style="font-size:.75rem;color:var(--terra);text-decoration:none;border:1px solid var(--terra);border-radius:var(--radius-sm);padding:2px 8px;">📊
+        Excel</a>
+    </div>
+  </div>
+  <div style="overflow-x:auto;">
+    <table style="width:100%;border-collapse:collapse;font-size:.83rem;">
+      <thead>
+        <tr style="background:var(--cream);">
+          <th
+            style="padding:8px 10px;text-align:left;font-size:.72rem;font-weight:700;color:var(--gray);white-space:nowrap;">
+            Fecha</th>
+          <th style="padding:8px 10px;text-align:left;font-size:.72rem;font-weight:700;color:var(--gray);">Descripción
+          </th>
+          <th style="padding:8px 10px;text-align:right;font-size:.72rem;font-weight:700;color:var(--gray);">Monto</th>
+          <th style="padding:8px 10px;text-align:center;font-size:.72rem;font-weight:700;color:var(--gray);">Tipo</th>
+          <th style="padding:8px 10px;text-align:center;font-size:.72rem;font-weight:700;color:var(--gray);">Cat.</th>
+          <th style="padding:8px 10px;text-align:right;font-size:.72rem;font-weight:700;color:var(--gray);">Cuotas</th>
+          <th style="padding:8px 2px;"></th>
+        </tr>
+      </thead>
+      <tbody id="tabla-familiar">
+        {% for mov in mov_familiar %}
+        <tr style="border-top:1px solid var(--cream-dark);">
+          <td style="padding:7px 10px;color:var(--gray);white-space:nowrap;font-size:.78rem;">{{ mov.fecha }}</td>
+          <td style="padding:7px 10px;font-weight:500;">{{ mov.descripcion }}</td>
+          <td
+            style="padding:7px 10px;text-align:right;font-weight:600;color:{{ 'var(--green)' if mov.tipo=='ingreso' else 'var(--terra)' }};">
+            {{ '+' if mov.tipo=='ingreso' else '-' }}${{ "%.2f"|format(mov.monto) }}
+          </td>
+          <td style="padding:7px 10px;text-align:center;">
+            <span class="badge badge-gray" style="font-size:.68rem;">{{ mov.tipo }}</span>
+          </td>
+          <td style="padding:7px 10px;text-align:center;font-size:.75rem;color:var(--gray);">{{ mov.categoria or '—' }}
+          </td>
+          <td style="padding:7px 10px;text-align:right;font-size:.75rem;color:var(--gray);">
+            {% if mov.get('cant_cuotas') and mov.cant_cuotas > 1 %}{{ mov.cuota_numero }}/{{ mov.cant_cuotas }}{% else
+            %}—{% endif %}
+          </td>
+          <td style="padding:7px 4px;">
+            <form method="POST" action="/finanzas/eliminar/{{ mov.id }}" onsubmit="return confirm('¿Eliminar?')"
+              style="margin:0;">
+              <button type="submit"
+                style="background:none;border:none;cursor:pointer;color:var(--gray);font-size:.8rem;">🗑</button>
+            </form>
+          </td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="7" style="padding:16px;text-align:center;color:var(--gray);font-size:.83rem;">Sin movimientos
+            este mes.</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+      <tbody id="tabla-individual" style="display:none;">
+        {% for mov in mov_individual %}
+        <tr style="border-top:1px solid var(--cream-dark);">
+          <td style="padding:7px 10px;color:var(--gray);white-space:nowrap;font-size:.78rem;">{{ mov.fecha }}</td>
+          <td style="padding:7px 10px;font-weight:500;">{{ mov.descripcion }}</td>
+          <td
+            style="padding:7px 10px;text-align:right;font-weight:600;color:{{ 'var(--green)' if mov.tipo=='ingreso' else 'var(--terra)' }};">
+            {{ '+' if mov.tipo=='ingreso' else '-' }}${{ "%.2f"|format(mov.monto) }}
+          </td>
+          <td style="padding:7px 10px;text-align:center;">
+            <span class="badge badge-gray" style="font-size:.68rem;">{{ mov.tipo }}</span>
+          </td>
+          <td style="padding:7px 10px;text-align:center;font-size:.75rem;color:var(--gray);">{{ mov.categoria or '—' }}
+          </td>
+          <td style="padding:7px 10px;text-align:right;font-size:.75rem;color:var(--gray);">—</td>
+          <td style="padding:7px 4px;">
+            <form method="POST" action="/finanzas/eliminar/{{ mov.id }}" onsubmit="return confirm('¿Eliminar?')"
+              style="margin:0;">
+              <button type="submit"
+                style="background:none;border:none;cursor:pointer;color:var(--gray);font-size:.8rem;">🗑</button>
+            </form>
+          </td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="7" style="padding:16px;text-align:center;color:var(--gray);font-size:.83rem;">Sin movimientos
+            individuales.</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{# ═══════════════════════════════════════
+CUOTAS/SERVICIOS — carrusel con flechas
+═══════════════════════════════════════ #}
+{% if servicios %}
+<div style="margin-bottom:14px;">
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
+    <h3 style="font-size:.78rem;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--gray);">📋
+      Cuotas y servicios</h3>
+    <span style="font-size:.72rem;color:var(--text-secondary);">Tocá una tarjeta para pagar o editar</span>
+  </div>
+  <div style="position:relative;">
+    <button onclick="scrollCuotas(-1)" style="position:absolute;left:-10px;top:50%;transform:translateY(-50%);
+            z-index:2;background:var(--white);border:1.5px solid var(--cream-dark);border-radius:50%;
+            width:30px;height:30px;cursor:pointer;font-size:.9rem;display:flex;align-items:center;justify-content:center;
+            box-shadow:var(--shadow);">◀</button>
+    <div id="cuotas-track" style="display:flex;gap:8px;overflow:hidden;scroll-behavior:smooth;padding:0 28px;">
+      {% for s in servicios %}
+      {# Color borde según estado #}
+      {% set bcolor = '#e74c3c' if s.estado=='vencido' else ('#f39c12' if s.estado=='proximo' else 'var(--cream-dark)')
+      %}
+      <div onclick="abrirServicio({{ s.id }}, '{{ s.nombre|replace("'","\'")|e }}', {{ s.monto }}, {{ s.dia_vencimiento }},
+                     {{ s.cuotas_total }}, {{ s.cuotas_pagas }}, {{ s.cuotas_restantes or 0 }})" style="flex:0 0 calc(33.33% - 6px);min-width:120px;background:var(--white);
+                  border:1.5px solid {{ bcolor }};border-radius:var(--radius);
+                  padding:12px;box-shadow:var(--shadow);flex-shrink:0;cursor:pointer;
+                  transition:transform .15s,box-shadow .15s;"
+        onmouseover="this.style.transform='translateY(-2px)';this.style.boxShadow='0 4px 12px rgba(0,0,0,.12)'"
+        onmouseout="this.style.transform='';this.style.boxShadow='var(--shadow)'">
+        <div
+          style="font-size:.78rem;font-weight:600;margin-bottom:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
+          {{ s.nombre }}</div>
+        <div style="font-size:1rem;font-weight:700;color:var(--charcoal);">${{ "%.0f"|format(s.monto) }}</div>
+        <div style="font-size:.7rem;color:var(--gray);margin-top:2px;">Día {{ s.dia_vencimiento }}</div>
+        {% if s.estado == 'vencido' %}<div style="font-size:.68rem;color:#e74c3c;font-weight:600;">⚠️ Vencido</div>
+        {% elif s.estado == 'proximo' %}<div style="font-size:.68rem;color:#f39c12;font-weight:600;">⏰ {{
+          s.dias_restantes }}d</div>{% endif %}
+        {% if s.cuotas_total > 0 %}
+        <div style="margin-top:6px;">
+          <div style="font-size:.68rem;color:var(--gray);margin-bottom:2px;">{{ s.cuotas_pagas }}/{{ s.cuotas_total }}
+            cuotas</div>
+          <div style="background:var(--cream-dark);border-radius:4px;height:4px;overflow:hidden;">
+            <div
+              style="height:100%;background:var(--green);width:{{ ((s.cuotas_pagas / s.cuotas_total) * 100)|round }}%;">
+            </div>
+          </div>
+        </div>
+        {% endif %}
+      </div>
+      {% endfor %}
+    </div>
+    <button onclick="scrollCuotas(1)" style="position:absolute;right:-10px;top:50%;transform:translateY(-50%);
+            z-index:2;background:var(--white);border:1.5px solid var(--cream-dark);border-radius:50%;
+            width:30px;height:30px;cursor:pointer;font-size:.9rem;display:flex;align-items:center;justify-content:center;
+            box-shadow:var(--shadow);">▶</button>
+  </div>
+</div>
+
+{# ── MODAL SERVICIO ── #}
+<div id="modal-servicio" style="display:none;position:fixed;inset:0;z-index:1000;background:rgba(0,0,0,.45);
+     display:none;align-items:center;justify-content:center;padding:16px;">
+  <div
+    style="background:var(--white);border-radius:16px;padding:24px;width:100%;max-width:380px;box-shadow:0 8px 40px rgba(0,0,0,.2);">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">
+      <h3 id="ms-nombre" style="font-size:1rem;font-weight:700;margin:0;"></h3>
+      <button onclick="cerrarServicio()"
+        style="background:none;border:none;font-size:1.2rem;cursor:pointer;color:var(--gray);">✕</button>
+    </div>
+    <div id="ms-info" style="font-size:.85rem;color:var(--text-secondary);margin-bottom:14px;"></div>
+
+    {# Pagar #}
+    <form id="ms-pagar-form" method="POST" style="margin-bottom:12px;">
+      <div style="font-size:.78rem;font-weight:600;color:var(--text-secondary);margin-bottom:6px;">💳 Pagar
+        cuota/servicio</div>
+      <div
+        style="display:flex;align-items:center;gap:8px;padding:10px;background:var(--cream);border-radius:10px;margin-bottom:8px;">
+        <span style="font-size:.85rem;">Monto a pagar:</span>
+        <strong id="ms-monto-disp" style="font-size:1rem;color:var(--charcoal);"></strong>
+      </div>
+      <button type="submit" class="btn btn-primary" style="width:100%;font-size:.88rem;">✅ Confirmar pago</button>
+    </form>
+
+    {% if usuario_logueado.es_admin %}
+    {# Editar — solo admin #}
+    <details style="margin-top:4px;">
+      <summary style="font-size:.78rem;font-weight:600;color:var(--text-secondary);cursor:pointer;margin-bottom:8px;">✏️
+        Editar servicio</summary>
+      <form id="ms-editar-form" method="POST" style="display:flex;flex-direction:column;gap:8px;margin-top:8px;">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+          <div>
+            <label style="font-size:.72rem;font-weight:600;color:var(--text-secondary);">Nombre</label>
+            <input id="ms-edit-nombre" type="text" name="nombre" class="form-control" style="font-size:.82rem;">
+          </div>
+          <div>
+            <label style="font-size:.72rem;font-weight:600;color:var(--text-secondary);">Monto</label>
+            <input id="ms-edit-monto" type="number" name="monto" step="0.01" class="form-control"
+              style="font-size:.82rem;">
+          </div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+          <div>
+            <label style="font-size:.72rem;font-weight:600;color:var(--text-secondary);">Día vencimiento</label>
+            <input id="ms-edit-dia" type="number" name="dia_vencimiento" min="1" max="31" class="form-control"
+              style="font-size:.82rem;">
+          </div>
+          <div>
+            <label style="font-size:.72rem;font-weight:600;color:var(--text-secondary);">Cuotas totales</label>
+            <input id="ms-edit-cuotas" type="number" name="cuotas_total" min="0" class="form-control"
+              style="font-size:.82rem;">
+          </div>
+        </div>
+        <input id="ms-edit-cuotas-pagas" type="hidden" name="cuotas_pagas">
+        <button type="submit" class="btn btn-outline" style="width:100%;font-size:.82rem;">💾 Guardar cambios</button>
+      </form>
+    </details>
+    {% endif %}
+  </div>
+</div>
+{% endif %}
+
+{# ═══════════════════════════════════════
+REGISTRAR MOVIMIENTO (form fusionado)
+═══════════════════════════════════════ #}
+<details
+  style="background:var(--white);border:1.5px solid var(--cream-dark);border-radius:var(--radius);margin-bottom:10px;box-shadow:var(--shadow);">
+  <summary
+    style="padding:13px 16px;cursor:pointer;font-weight:600;font-size:.88rem;list-style:none;display:flex;align-items:center;gap:8px;">
+    ➕ Registrar movimiento
+  </summary>
+  <div style="padding:0 16px 16px;">
+    <form method="POST" action="/finanzas/registrar">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+        <div class="form-group">
+          <label class="form-label">Tipo</label>
+          <select name="tipo" class="form-control" id="sel-tipo-mov"
+            onchange="document.getElementById('div-fecha-cobro').style.display=this.value==='ingreso'?'block':'none'">
+            <option value="egreso">↓ Egreso</option>
+            <option value="ingreso">↑ Ingreso</option>
+          </select>
+        </div>
+        {% if solo_individual %}
+        <input type="hidden" name="scope" value="individual">
+        {% else %}
+        <div class="form-group">
+          <label class="form-label">Alcance</label>
+          <select name="scope" class="form-control">
+            <option value="familiar">Familiar</option>
+            <option value="individual">Individual</option>
+          </select>
+        </div>
+        {% endif %}
+      </div>
+      <div class="form-group">
+        <label class="form-label">Descripción</label>
+        <input type="text" name="descripcion" class="form-control" required placeholder="Ej: Supermercado, salario...">
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+        <div class="form-group">
+          <label class="form-label">Monto</label>
+          <input type="number" name="monto" step="0.01" min="0" class="form-control" required placeholder="0.00">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Fecha</label>
+          <input type="date" name="fecha" class="form-control" value="{{ mes_actual }}-01">
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Categoría</label>
+        <select name="categoria" class="form-control">
+          <option value="">Sin categoría</option>
+          <option value="supermercado">🛒 Supermercado</option>
+          <option value="servicios">💡 Servicios</option>
+          <option value="salud">🩺 Salud</option>
+          <option value="educacion">📚 Educación</option>
+          <option value="entretenimiento">🎬 Entretenimiento</option>
+          <option value="transporte">🚗 Transporte</option>
+          <option value="salario">💼 Salario</option>
+          <option value="otros">📌 Otros</option>
+        </select>
+      </div>
+
+      {# Toggle cuotas/servicios #}
+      <div style="background:var(--cream);border-radius:var(--radius-sm);padding:10px;margin-bottom:8px;">
+        <label style="display:flex;align-items:center;gap:8px;font-size:.83rem;cursor:pointer;font-weight:500;">
+          <input type="checkbox" name="es_cuota" value="1"
+            onchange="document.getElementById('cuotas-fields').style.display=this.checked?'block':'none'">
+          📋 ¿Es en cuotas / servicio fijo?
+        </label>
+        <div id="cuotas-fields" style="display:none;margin-top:8px;">
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+            <div class="form-group">
+              <label class="form-label">Cantidad de cuotas</label>
+              <input type="number" name="cuotas_total" min="1" max="120" class="form-control" placeholder="12">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Día de vencimiento</label>
+              <input type="number" name="dia_vencimiento" min="1" max="31" class="form-control" placeholder="10">
+            </div>
+          </div>
+          <p style="font-size:.72rem;color:var(--gray);margin:4px 0 0;">El monto es el de <strong>cada cuota</strong>.
+          </p>
+        </div>
+      </div>
+
+      <button type="submit" class="btn btn-primary" style="width:100%;">Registrar</button>
+    </form>
+  </div>
+</details>
+
+{# ═══════════════════════════════════════
+LISTA DE COMPRAS — acceso rápido
+═══════════════════════════════════════ #}
+<div
+  style="background:var(--white);border:1.5px solid var(--cream-dark);border-radius:var(--radius);padding:12px 16px;box-shadow:var(--shadow);">
+  <div style="display:flex;align-items:center;justify-content:space-between;">
+    <span style="font-size:.85rem;font-weight:600;">🛒 Lista de compras</span>
+    <a href="/compras" style="font-size:.78rem;color:var(--terra);text-decoration:none;font-weight:600;">Ver lista →</a>
+  </div>
+</div>
+
+<script>
+  var soloIndividual = {{ 'true' if solo_individual else 'false' }};
+
+  function setScope(scope) {
+    if (soloIndividual) return; // en modo individual no se puede cambiar
+    var isFam = scope === 'familiar';
+    document.getElementById('scope-familiar').style.display = isFam ? 'block' : 'none';
+    document.getElementById('scope-individual').style.display = isFam ? 'none' : 'block';
+    document.getElementById('tabla-familiar').style.display = isFam ? '' : 'none';
+    document.getElementById('tabla-individual').style.display = isFam ? 'none' : '';
+    document.getElementById('btn-fam').style.background = isFam ? 'var(--white)' : 'transparent';
+    document.getElementById('btn-fam').style.boxShadow = isFam ? 'var(--shadow)' : 'none';
+    document.getElementById('btn-ind').style.background = isFam ? 'transparent' : 'var(--white)';
+    document.getElementById('btn-ind').style.boxShadow = isFam ? 'none' : 'var(--shadow)';
+  }
+
+  // Inicialización: si es usuario individual, forzar vista individual
+  if (soloIndividual) {
+    var ti = document.getElementById('tabla-individual');
+    if (ti) ti.style.display = '';
+    var tf = document.getElementById('tabla-familiar');
+    if (tf) tf.style.display = 'none';
+  }
+</script>
+<script>
+
+  function abrirServicio(sid, nombre, monto, dia, ct, cp, cr) {
+    var modal = document.getElementById('modal-servicio');
+    document.getElementById('ms-nombre').textContent = nombre;
+    var info = 'Día ' + dia + ' de cada mes · $' + monto.toFixed(0);
+    if (ct > 0) info += ' · Cuota ' + (cp + 1) + '/' + ct + (cr > 0 ? ' (' + cr + ' restantes)' : ' — ¡última!');;
+    document.getElementById('ms-info').textContent = info;
+    document.getElementById('ms-monto-disp').textContent = '$' + monto.toFixed(2);
+    document.getElementById('ms-pagar-form').action = '/finanzas/servicios/pagar/' + sid;
+    // Edit form
+    var ef = document.getElementById('ms-editar-form');
+    if (ef) {
+      ef.action = '/finanzas/servicios/editar/' + sid;
+      document.getElementById('ms-edit-nombre').value = nombre;
+      document.getElementById('ms-edit-monto').value = monto;
+      document.getElementById('ms-edit-dia').value = dia;
+      document.getElementById('ms-edit-cuotas').value = ct;
+      document.getElementById('ms-edit-cuotas-pagas').value = cp;
+    }
+    modal.style.display = 'flex';
+  }
+  function cerrarServicio() {
+    document.getElementById('modal-servicio').style.display = 'none';
+  }
+  // Close on backdrop click
+  document.addEventListener('click', function (e) {
+    var m = document.getElementById('modal-servicio');
+    if (m && e.target === m) cerrarServicio();
+  });
+
+  function scrollCuotas(dir) {
+    var t = document.getElementById('cuotas-track');
+    if (t) t.scrollLeft += dir * 140;
+  }
+</script>
+
+<script>
+  function toggleAhorro() {
+    var s = document.getElementById('ahorro-section');
+    var i = document.getElementById('ahorro-toggle-icon');
+    if (s.style.display === 'none') { s.style.display = 'block'; i.textContent = '▼'; }
+    else { s.style.display = 'none'; i.textContent = '▶'; }
+  }
+</script>
+{% endblock %}

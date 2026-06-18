@@ -1,0 +1,35 @@
+{% extends 'sistema/base.html' %}
+{% block titulo %}Salud — FamilyApp{% endblock %}
+{% block titulo_pagina %}Salud{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="page-title">❤️ Salud familiar</div>
+</div>
+<p style="color:var(--gray);margin-bottom:20px;font-size:.9rem;">Seleccioná un integrante para ver su historial médico. Ordenados de mayor a menor.</p>
+
+{% if lista %}
+<div class="cards-grid">
+  {% for u in lista %}
+  <a href="/salud/{{ u.nombre }}" style="text-decoration:none;">
+    <div class="card" style="cursor:pointer;transition:transform .15s,box-shadow .15s;" onmouseover="this.style.transform='translateY(-2px)';this.style.boxShadow='var(--shadow-md)'" onmouseout="this.style.transform='';this.style.boxShadow=''">
+      <div class="card-body" style="display:flex;align-items:center;gap:14px;">
+        <div style="width:44px;height:44px;border-radius:50%;background:var(--terra-light);color:var(--terra);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:1.1rem;flex-shrink:0;">
+          {{ u.nombre[0]|upper }}
+        </div>
+        <div>
+          <div style="font-weight:600;color:var(--charcoal);">{{ u.nombre }}</div>
+          <div style="font-size:.78rem;color:var(--gray);">{{ u.parentesco }} · {% if u.edad %}{{ u.edad }} años{% else %}—{% endif %}</div>
+        </div>
+        <span style="margin-left:auto;color:var(--gray);">→</span>
+      </div>
+    </div>
+  </a>
+  {% endfor %}
+</div>
+{% else %}
+<div class="alert-empty">
+  <span style="font-size:2rem;">👥</span><br>No hay integrantes registrados.
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,274 @@
+{% extends 'sistema/base.html' %}
+{% block titulo %}{{ usuario.nombre }} — Ficha{% endblock %}
+{% block titulo_pagina %}Ficha de integrante{% endblock %}
+
+{% block content %}
+<div class="page-header" style="margin-bottom:20px;">
+  <div>
+    <a href="/usuarios" style="color:var(--text-secondary);text-decoration:none;font-size:.82rem;">← Integrantes</a>
+    <div class="page-title" style="margin-bottom:0;">Ficha de {{ usuario.nombre }}</div>
+  </div>
+  {% if usuario_logueado.es_admin %}
+  <div style="display:flex;gap:8px;flex-wrap:wrap;">
+    <a href="/salud/{{ usuario.nombre }}" class="btn btn-outline btn-sm">❤️ Salud</a>
+    <a href="/usuarios/admin/editar/{{ usuario.id }}" class="btn btn-primary btn-sm">✏️ Editar</a>
+  </div>
+  {% endif %}
+</div>
+
+{# ── HEADER PERFIL ── #}
+<div class="card" style="margin-bottom:18px;">
+  <div class="card-body" style="display:flex;align-items:center;gap:20px;flex-wrap:wrap;">
+    {# Avatar #}
+    {% if perfil_visual and perfil_visual.avatar_path %}
+    <img src="{{ url_for('static', filename=perfil_visual.avatar_path) }}"
+         style="width:80px;height:80px;border-radius:50%;object-fit:cover;flex-shrink:0;
+                box-shadow:0 0 0 3px var(--primary-light),0 0 0 5px var(--primary);">
+    {% elif usuario.avatar_path %}
+    <img src="{{ url_for('static', filename=usuario.avatar_path) }}"
+         style="width:80px;height:80px;border-radius:50%;object-fit:cover;flex-shrink:0;">
+    {% else %}
+    <div style="width:80px;height:80px;border-radius:50%;
+                background:{{ usuario.color_avatar or 'var(--primary)' }};
+                color:#fff;display:flex;align-items:center;justify-content:center;
+                font-weight:700;font-size:2rem;flex-shrink:0;
+                box-shadow:0 0 0 3px var(--primary-light),0 0 0 5px var(--primary);">
+      {{ usuario.nombre[0]|upper }}
+    </div>
+    {% endif %}
+
+    {# Info básica #}
+    <div style="flex:1;min-width:160px;">
+      <div style="font-family:'DM Sans',sans-serif;font-weight:700;font-size:1.2rem;letter-spacing:-.3px;">
+        {{ usuario.nombre }}
+      </div>
+      <div style="font-size:.85rem;color:var(--text-secondary);margin-top:2px;">
+        {{ usuario.parentesco or 'Sin parentesco' }}
+        {% if usuario.rol %} · {{ usuario.rol }}{% endif %}
+      </div>
+      <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;">
+        {% if usuario.es_admin %}
+        <span class="badge badge-green">⭐ Admin</span>
+        {% else %}
+        <span class="badge badge-gray">Integrante</span>
+        {% endif %}
+        {% if usuario.activo %}
+        <span class="badge badge-green">● Activo</span>
+        {% else %}
+        <span class="badge badge-red">○ Inactivo</span>
+        {% endif %}
+        {% if usuario.edad %}
+        <span class="badge badge-gray">{{ usuario.edad }} años</span>
+        {% endif %}
+      </div>
+    </div>
+
+    {# KPIs #}
+    <div style="display:flex;gap:10px;flex-wrap:wrap;">
+      <div style="text-align:center;padding:14px 18px;background:var(--primary-light);
+                  border-radius:var(--radius);border:1px solid var(--border);min-width:90px;">
+        <div style="font-size:1.6rem;font-weight:700;color:var(--primary);
+                    font-family:'JetBrains Mono',monospace;">{{ puntos_total }}</div>
+        <div style="font-size:.72rem;color:var(--text-secondary);margin-top:2px;">🏆 pts totales</div>
+      </div>
+      <div style="text-align:center;padding:14px 18px;background:var(--cream);
+                  border-radius:var(--radius);border:1px solid var(--border);min-width:90px;">
+        <div style="font-size:1.6rem;font-weight:700;color:var(--primary);
+                    font-family:'JetBrains Mono',monospace;">{{ tareas_mes }}</div>
+        <div style="font-size:.72rem;color:var(--text-secondary);margin-top:2px;">📝 tareas/mes</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+{# ── GRID INFO ── #}
+<div class="cards-grid" style="grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px;">
+
+  {# Datos personales #}
+  <div class="card">
+    <div class="card-header"><strong>👤 Datos personales</strong></div>
+    <div class="card-body" style="display:flex;flex-direction:column;gap:10px;font-size:.87rem;">
+      {% set datos = [
+        ('📅 Nacimiento', usuario.nacimiento),
+        ('🎂 Edad', (usuario.edad|string + ' años') if usuario.edad else None),
+        ('🏠 Parentesco', usuario.parentesco),
+        ('🎭 Rol', usuario.rol),
+        ('📋 Perfil', usuario.perfil),
+      ] %}
+      {% for etiqueta, valor in datos %}
+        {% if valor %}
+        <div style="display:flex;justify-content:space-between;gap:12px;padding:7px 0;
+                    border-bottom:1px solid var(--border);">
+          <span style="color:var(--text-secondary);font-size:.82rem;">{{ etiqueta }}</span>
+          <span style="font-weight:500;text-align:right;">{{ valor }}</span>
+        </div>
+        {% endif %}
+      {% endfor %}
+      {% if not usuario.nacimiento and not usuario.parentesco %}
+      <p style="color:var(--text-muted);font-size:.83rem;">Sin datos personales registrados.</p>
+      {% endif %}
+    </div>
+  </div>
+
+  {# Módulos habilitados #}
+  <div class="card">
+    <div class="card-header"><strong>📱 Módulos habilitados</strong></div>
+    <div class="card-body">
+      {% set modulos_info = {
+        'tareas':'📝 Tareas','calendario':'📅 Calendario','compras':'🛒 Compras',
+        'salud':'❤️ Salud','documentos':'📁 Docs','finanzas':'💰 Finanzas',
+        'objetivos':'🎯 Objetivos','cocina':'🍳 Cocina','ranking':'🏆 Ranking',
+        'pomodoro':'⏱ Pomodoro'
+      } %}
+      {% set perfil_lista = usuario.perfil.split(',') if usuario.perfil and usuario.perfil != 'todos' else modulos_info.keys()|list %}
+      <div style="display:flex;flex-wrap:wrap;gap:6px;">
+        {% if usuario.perfil == 'todos' %}
+          {% for slug, label in modulos_info.items() %}
+          <span class="badge badge-green" style="font-size:.8rem;">{{ label }}</span>
+          {% endfor %}
+        {% else %}
+          {% for slug in perfil_lista %}
+            {% if slug.strip() in modulos_info %}
+            <span class="badge badge-green" style="font-size:.8rem;">{{ modulos_info[slug.strip()] }}</span>
+            {% endif %}
+          {% endfor %}
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  {# Tareas - ancho completo #}
+  <div class="card" style="grid-column:1/-1;">
+    <div class="card-header">
+      <strong>📝 Tareas asignadas y realizadas</strong>
+      <span style="font-size:.75rem;color:var(--text-secondary);">últimas 20</span>
+    </div>
+    <div class="card-body" style="padding:0;">
+      {% if tareas_usuario %}
+      <div style="overflow-x:auto;">
+        <table style="width:100%;border-collapse:collapse;font-size:.83rem;">
+          <thead>
+            <tr style="background:var(--cream);">
+              <th style="padding:9px 14px;text-align:left;font-size:.72rem;text-transform:uppercase;
+                         letter-spacing:.5px;color:var(--text-secondary);font-weight:700;">Descripción</th>
+              <th style="padding:9px 14px;text-align:center;font-size:.72rem;text-transform:uppercase;
+                         letter-spacing:.5px;color:var(--text-secondary);font-weight:700;">Estado</th>
+              <th style="padding:9px 14px;text-align:center;font-size:.72rem;text-transform:uppercase;
+                         letter-spacing:.5px;color:var(--text-secondary);font-weight:700;">Prioridad</th>
+              <th style="padding:9px 14px;text-align:center;font-size:.72rem;text-transform:uppercase;
+                         letter-spacing:.5px;color:var(--text-secondary);font-weight:700;">Fecha</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for t in tareas_usuario %}
+            <tr style="border-bottom:1px solid var(--border);">
+              <td style="padding:9px 14px;">
+                {{ t.descripcion }}
+                {% if t.es_rotativa %}<span class="badge badge-gray" style="font-size:.65rem;margin-left:4px;">🔄</span>{% endif %}
+              </td>
+              <td style="padding:9px 14px;text-align:center;">
+                {% if t.estado in ('realizada','completada') %}
+                <span class="badge badge-green" style="font-size:.73rem;">✔ Hecha{% if t.realizado_por %} · {{ t.realizado_por }}{% endif %}</span>
+                {% elif t.estado == 'pendiente_confirmacion' %}
+                <span class="badge" style="background:var(--terra-light);color:var(--terra);font-size:.73rem;">⏳ Confirmando</span>
+                {% else %}
+                <span class="badge badge-yellow" style="font-size:.73rem;">⏳ Pendiente</span>
+                {% endif %}
+              </td>
+              <td style="padding:9px 14px;text-align:center;">
+                <span class="badge {% if t.prioridad=='alta' %}badge-red{% elif t.prioridad=='media' %}badge-yellow{% else %}badge-green{% endif %}" style="font-size:.7rem;">{{ t.prioridad or '—' }}</span>
+              </td>
+              <td style="padding:9px 14px;text-align:center;color:var(--text-secondary);font-size:.82rem;">{{ t.fecha or '—' }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <p style="color:var(--text-secondary);font-size:.85rem;padding:16px;">Sin tareas registradas.</p>
+      {% endif %}
+    </div>
+  </div>
+
+  {# Próximos eventos #}
+  <div class="card">
+    <div class="card-header"><strong>📅 Próximos eventos</strong></div>
+    <div class="card-body" style="padding:0;">
+      {% if eventos_usuario %}
+        {% for ev in eventos_usuario %}
+        <div style="display:flex;align-items:center;gap:10px;padding:10px 16px;
+                    border-bottom:1px solid var(--border);font-size:.85rem;">
+          <span style="font-size:.78rem;font-weight:600;color:var(--primary);min-width:74px;">{{ ev.fecha }}</span>
+          <span style="flex:1;">{{ ev.descripcion }}</span>
+          {% if ev.hora %}<span style="font-size:.73rem;color:var(--text-secondary);">{{ ev.hora }}</span>{% endif %}
+        </div>
+        {% endfor %}
+      {% else %}
+      <p style="color:var(--text-secondary);font-size:.85rem;padding:16px;">Sin eventos próximos.</p>
+      {% endif %}
+    </div>
+  </div>
+
+  {# Turnos médicos #}
+  <div class="card">
+    <div class="card-header">
+      <strong>🏥 Turnos médicos</strong>
+      <a href="/salud/{{ usuario.nombre }}" style="font-size:.75rem;color:var(--primary);">Ver salud →</a>
+    </div>
+    <div class="card-body" style="padding:0;">
+      {% if turnos_usuario %}
+        {% for t in turnos_usuario %}
+        <div style="padding:10px 16px;border-bottom:1px solid var(--border);font-size:.85rem;">
+          <div style="font-weight:600;">{{ t.especialidad }}</div>
+          <div style="color:var(--text-secondary);font-size:.78rem;">
+            {{ t.fecha }}{% if t.hora %} · {{ t.hora }}{% endif %}
+            {% if t.profesional %} · {{ t.profesional }}{% endif %}
+            {% if t.lugar %} · {{ t.lugar }}{% endif %}
+          </div>
+        </div>
+        {% endfor %}
+      {% else %}
+      <p style="color:var(--text-secondary);font-size:.85rem;padding:16px;">Sin turnos registrados.</p>
+      {% endif %}
+    </div>
+  </div>
+
+  {# Diagnósticos #}
+  {% if diagnosticos %}
+  <div class="card">
+    <div class="card-header"><strong>📋 Diagnósticos recientes</strong></div>
+    <div class="card-body" style="padding:0;">
+      {% for d in diagnosticos %}
+      <div style="padding:10px 16px;border-bottom:1px solid var(--border);font-size:.85rem;">
+        <div style="font-weight:500;">{{ d.diagnostico }}</div>
+        <div style="color:var(--text-secondary);font-size:.78rem;margin-top:2px;">
+          {{ d.fecha }}
+          {% if d.medico %} · 👨‍⚕️ {{ d.medico }}{% endif %}
+          {% if d.observaciones %} · {{ d.observaciones }}{% endif %}
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+
+</div>
+
+{# Acciones admin #}
+{% if usuario_logueado.es_admin and usuario_logueado.id != usuario.id %}
+<div style="margin-top:20px;display:flex;gap:10px;flex-wrap:wrap;">
+  {% set estado_u = usuario.estado or ('activo' if usuario.activo else 'inactivo') %}
+  {% if estado_u == 'activo' %}
+  <form method="POST" action="/usuarios/admin/pausar/{{ usuario.id }}"
+    onsubmit="return confirm('¿Pausar a {{ usuario.nombre }}?')">
+    <button type="submit" class="btn btn-sm" style="background:var(--warning-bg);color:var(--warning);">⏸ Pausar cuenta</button>
+  </form>
+  {% else %}
+  <form method="POST" action="/usuarios/admin/pausar/{{ usuario.id }}">
+    <button type="submit" class="btn btn-sm btn-primary">▶ Activar cuenta</button>
+  </form>
+  {% endif %}
+</div>
+{% endif %}
+
+{% endblock %}

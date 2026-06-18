@@ -1,0 +1,234 @@
+{% extends 'sistema/base.html' %}
+{% block titulo %}Nueva tarea — FamilyApp{% endblock %}
+{% block titulo_pagina %}Nueva tarea{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="page-title">
+    <a href="/tareas" style="color:var(--gray);text-decoration:none;font-size:.85rem;">← Volver</a><br>
+    ➕ Nueva tarea
+  </div>
+</div>
+
+<div style="max-width:560px;">
+  <form method="POST" action="/tareas/crear">
+
+    <div class="card" style="margin-bottom:16px;">
+      <div class="card-header"><strong>📋 Descripción</strong></div>
+      <div class="card-body" style="display:flex;flex-direction:column;gap:12px;">
+
+        {% if tareas_comunes %}
+        <div class="form-group">
+          <label class="form-label">Tarea predefinida</label>
+          <select name="tarea_base_id" class="form-control" id="tarea-base-sel">
+            <option value="">— Elegir de la lista —</option>
+            {% for t in tareas_comunes %}
+            <option value="{{ t.id }}">{{ t.descripcion }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div style="text-align:center;font-size:.78rem;color:var(--gray);">— o escribí una nueva —</div>
+        {% endif %}
+
+        <div class="form-group">
+          <label class="form-label">Descripción manual</label>
+          <input type="text" name="descripcion_manual" class="form-control" placeholder="Ej: Limpiar el baño">
+        </div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-bottom:16px;">
+      <div class="card-header"><strong>👤 Asignación</strong></div>
+      <div class="card-body" style="display:flex;flex-direction:column;gap:12px;">
+
+        <!-- Checkboxes para elegir quiénes participan -->
+        <div class="form-group">
+          <label class="form-label">Asignar a</label>
+          <div style="display:flex;flex-direction:column;gap:6px;" id="checks-asignados">
+            {% for u in usuarios %}
+            <label style="display:flex;align-items:center;gap:8px;font-size:.88rem;cursor:pointer;
+                          padding:7px 10px;border:1.5px solid var(--cream-dark);border-radius:var(--radius-sm);
+                          background:var(--white);" class="check-asignado-label">
+              <input type="checkbox" class="chk-asignado" value="{{ u.id }}"
+                     data-nombre="{{ u.nombre }}" data-parentesco="{{ u.parentesco }}"
+                     style="width:16px;height:16px;accent-color:var(--green);"
+                     onchange="actualizarOrden()">
+              <span>{{ u.nombre }} <span style="color:var(--gray);font-size:.78rem;">{{ u.parentesco }}</span></span>
+            </label>
+            {% endfor %}
+          </div>
+          <div style="font-size:.75rem;color:var(--gray);margin-top:4px;">El primero que tildes empieza la rotación.</div>
+        </div>
+
+        <!-- Toggle rotativa -->
+        <div class="form-group">
+          <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:.88rem;">
+            <input type="checkbox" name="es_rotativa" id="chk-rotativa" style="width:16px;height:16px;accent-color:var(--green);"
+                   onchange="toggleRotativa(this.checked)">
+            <span>🔄 Tarea rotativa <span style="color:var(--gray);font-size:.78rem;">(los asignados se turnan en orden)</span></span>
+          </label>
+        </div>
+
+        <!-- Orden de rotación (visible solo si es rotativa) -->
+        <div id="panel-rotativa" style="display:none;">
+          <div style="font-size:.8rem;font-weight:600;color:var(--gray);margin-bottom:6px;">
+            📋 Orden de turnos — arrastrá para reordenar:
+          </div>
+          <div id="orden-lista" style="display:flex;flex-direction:column;gap:5px;min-height:40px;"></div>
+          <div style="font-size:.72rem;color:var(--gray);margin-top:4px;">
+            El primero de la lista empieza. Al completar, el turno pasa al siguiente.
+          </div>
+          <!-- Inputs hidden con el orden final -->
+          <div id="inputs-orden"></div>
+        </div>
+
+      </div>
+    </div>
+
+<script>
+// Estado: orden en que se tildaron los checkboxes
+var ordenSeleccion = [];   // array de {id, nombre, parentesco}
+var esRotativa = false;
+
+function toggleRotativa(checked) {
+  esRotativa = checked;
+  document.getElementById('panel-rotativa').style.display = checked ? 'block' : 'none';
+  sincronizarInputs();
+}
+
+function actualizarOrden() {
+  var chks = document.querySelectorAll('.chk-asignado');
+  chks.forEach(function(chk) {
+    var id = chk.value;
+    var idx = ordenSeleccion.findIndex(function(x){ return x.id === id; });
+    if (chk.checked && idx === -1) {
+      ordenSeleccion.push({id: id, nombre: chk.dataset.nombre, parentesco: chk.dataset.parentesco});
+    } else if (!chk.checked && idx !== -1) {
+      ordenSeleccion.splice(idx, 1);
+    }
+  });
+  renderOrdenLista();
+  sincronizarInputs();
+}
+
+function renderOrdenLista() {
+  var lista = document.getElementById('orden-lista');
+  lista.innerHTML = '';
+  ordenSeleccion.forEach(function(u, i) {
+    var div = document.createElement('div');
+    div.dataset.id = u.id;
+    div.setAttribute('draggable', 'true');
+    div.style.cssText = 'display:flex;align-items:center;gap:10px;padding:8px 12px;' +
+      'background:var(--white);border:1.5px solid var(--cream-dark);border-radius:var(--radius-sm);' +
+      'cursor:grab;user-select:none;';
+    div.innerHTML =
+      '<span style="font-size:.75rem;font-weight:700;min-width:20px;color:var(--terra);">' + (i+1) + '</span>' +
+      '<span style="font-size:.9rem;">⠿</span>' +
+      '<span style="flex:1;font-size:.86rem;font-weight:500;">' + u.nombre + '</span>' +
+      '<span style="font-size:.75rem;color:var(--gray);">' + u.parentesco + '</span>';
+    div.addEventListener('dragstart', function(e) {
+      e.dataTransfer.setData('text/plain', i);
+      div.style.opacity = '0.5';
+    });
+    div.addEventListener('dragend', function() { div.style.opacity = '1'; });
+    div.addEventListener('dragover', function(e) { e.preventDefault(); div.style.background='var(--cream)'; });
+    div.addEventListener('dragleave', function() { div.style.background='var(--white)'; });
+    div.addEventListener('drop', function(e) {
+      e.preventDefault();
+      div.style.background = 'var(--white)';
+      var fromIdx = parseInt(e.dataTransfer.getData('text/plain'));
+      var toIdx   = i;
+      if (fromIdx !== toIdx) {
+        var moved = ordenSeleccion.splice(fromIdx, 1)[0];
+        ordenSeleccion.splice(toIdx, 0, moved);
+        renderOrdenLista();
+        sincronizarInputs();
+      }
+    });
+    lista.appendChild(div);
+  });
+}
+
+function sincronizarInputs() {
+  // SIEMPRE emitir los hidden inputs de asignados — para tareas rotativas y no rotativas
+  var cont = document.getElementById('inputs-orden');
+  if (cont) cont.innerHTML = '';
+  if (ordenSeleccion.length === 0) return;
+  ordenSeleccion.forEach(function(u) {
+    var inp = document.createElement('input');
+    inp.type  = 'hidden';
+    inp.name  = 'asignados';
+    inp.value = u.id;
+    cont.appendChild(inp);
+  });
+}
+
+// Antes de enviar: deshabilitar checkboxes originales para evitar duplicados
+document.querySelector('form').addEventListener('submit', function(e) {
+  if (ordenSeleccion.length === 0) {
+    e.preventDefault();
+    alert('Debés seleccionar al menos una persona.');
+    return;
+  }
+  // Deshabilitar los checkboxes para que no se envíen como "asignados" duplicados
+  document.querySelectorAll('.chk-asignado').forEach(function(c) { c.disabled = true; });
+  sincronizarInputs(); // asegurarse de que los hidden estén actualizados
+});
+</script>
+  sincronizarInputs();
+}
+
+</script>
+
+    <div class="card" style="margin-bottom:16px;">
+      <div class="card-header"><strong>📅 Fecha y detalles</strong></div>
+      <div class="card-body" style="display:flex;flex-direction:column;gap:12px;">
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+          <div class="form-group">
+            <label class="form-label">Fecha</label>
+            <input type="date" name="fecha" class="form-control" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Hora (opcional)</label>
+            <input type="time" name="hora" class="form-control">
+          </div>
+        </div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+          <div class="form-group">
+            <label class="form-label">Prioridad</label>
+            <select name="prioridad" class="form-control">
+              <option value="baja">🟢 Baja</option>
+              <option value="media" selected>🟡 Media</option>
+              <option value="alta">🔴 Alta</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Confirmación</label>
+            <label style="display:flex;align-items:center;gap:8px;margin-top:8px;cursor:pointer;">
+              <input type="checkbox" name="requiere_confirmacion" checked style="width:16px;height:16px;accent-color:var(--green);">
+              <span style="font-size:.85rem;">Requiere confirmación</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Notas (opcional)</label>
+          <textarea name="notas" class="form-control" rows="2" placeholder="Aclaraciones adicionales..."></textarea>
+        </div>
+      </div>
+    </div>
+
+    <button type="submit" class="btn btn-primary" style="width:100%;">✅ Crear tarea</button>
+  </form>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  document.getElementById('chk-rotativa').addEventListener('change', function() {
+    document.getElementById('aviso-rotativa').style.display = this.checked ? 'block' : 'none';
+  });
+</script>
+{% endblock %}

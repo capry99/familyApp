@@ -1,0 +1,412 @@
+{% extends 'sistema/base.html' %}
+{% block titulo %}Tareas — FamilyApp{% endblock %}
+{% block titulo_pagina %}Tareas{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="page-title">
+    📝 {% if usuario_logueado.es_admin %}Tareas registradas{% else %}Mis tareas{% endif %}
+  </div>
+  <div style="display:flex;gap:8px;">
+    {% if usuario_logueado.es_admin %}
+    <a href="/tareas/config_puntos" class="btn btn-outline" style="font-size:.8rem;">⚙️ Puntos</a>
+    <a href="/tareas/crear" class="btn btn-primary">➕ Nueva tarea</a>
+    <button onclick="toggleTareaLibre()" class="btn btn-outline" style="font-size:.8rem;">📝 Tarea libre</button>
+    {% endif %}
+  </div>
+</div>
+
+
+{# ── TAREAS LIBRES PENDIENTES DE CONFIRMACIÓN (solo admin) ── #}
+{% if usuario_logueado.es_admin and tareas_libres_pendientes %}
+<div class="card" style="margin-bottom:16px;border-left:4px solid var(--terra);background:#fff8f0;">
+  <div class="card-header" style="display:flex;align-items:center;gap:8px;">
+    <span style="font-size:1.1rem;">📋</span>
+    <strong style="font-size:.9rem;">Tareas libres pendientes de confirmación</strong>
+    <span style="font-size:.75rem;color:var(--terra);background:var(--terra-light);border-radius:10px;padding:1px 8px;">{{ tareas_libres_pendientes|length }}</span>
+  </div>
+  <div class="card-body" style="display:flex;flex-direction:column;gap:8px;">
+    {% for tl in tareas_libres_pendientes %}
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px;background:var(--white);border-radius:8px;border:1px solid var(--cream-dark);">
+      <div>
+        <div style="font-size:.85rem;font-weight:600;">{{ tl.descripcion }}</div>
+        <div style="font-size:.75rem;color:var(--gray);">Por: {{ tl.realizado_por }} · {{ tl.creado[:10] if tl.creado else '' }}</div>
+      </div>
+      <form method="POST" action="/tareas/confirmar_libre/{{ tl.id }}" style="margin:0;">
+        <button class="btn btn-primary btn-sm">✅ Confirmar y dar puntos</button>
+      </form>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
+
+{% set mi_nombre = usuario_logueado.nombre %}
+
+{# ── FORMULARIO TAREA LIBRE (solo admin) ── #}
+{% if usuario_logueado.es_admin %}
+<div id="tarea-libre-panel" style="display:none;margin-bottom:14px;padding:14px;background:var(--white);border:1.5px solid var(--cream-dark);border-radius:var(--radius);box-shadow:var(--shadow);">
+  <div style="font-size:.88rem;font-weight:600;margin-bottom:10px;">📝 Registrar tarea realizada (no está en la lista)</div>
+  <form method="POST" action="/tareas/registrar_admin/0">
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;">
+      <div>
+        <label style="font-size:.75rem;font-weight:600;color:var(--text-secondary);display:block;margin-bottom:3px;">Descripción de la tarea</label>
+        <input type="text" name="descripcion_libre" class="form-control" placeholder="Ej: Cortar el pasto" required style="font-size:.82rem;">
+      </div>
+      <div>
+        <label style="font-size:.75rem;font-weight:600;color:var(--text-secondary);display:block;margin-bottom:3px;">Realizada por</label>
+        <select name="realizado_por" class="form-control" style="font-size:.82rem;">
+          {% for u in lista_usuarios %}<option value="{{ u.nombre }}">{{ u.nombre }}</option>{% endfor %}
+        </select>
+      </div>
+    </div>
+    <div style="font-size:.75rem;color:var(--text-secondary);margin-bottom:8px;padding:6px 10px;background:var(--cream);border-radius:6px;">
+      💡 Si hay otro admin, quedará pendiente de su confirmación. Si no hay segundo admin, se asignan puntos de inmediato.
+    </div>
+    <div style="display:flex;gap:6px;">
+      <button type="submit" class="btn btn-primary btn-sm" style="flex:1;">Registrar y asignar puntos</button>
+      <button type="button" onclick="toggleTareaLibre()" class="btn btn-outline btn-sm">Cancelar</button>
+    </div>
+  </form>
+</div>
+{% endif %}
+
+
+
+{% if tareas | length == 0 %}
+<div class="alert-empty">
+  <span style="font-size:2.5rem;">📋</span><br>
+  {% if usuario_logueado.es_admin %}No hay tareas creadas todavía.
+  {% else %}No tenés tareas asignadas. ¡A descansar! 😌{% endif %}
+</div>
+
+{% else %}
+
+{# ══════════════════════════════════════════════════════
+CARRUSEL / GRILLA DE TARJETAS
+══════════════════════════════════════════════════════ #}
+<div class="carousel-wrapper">
+  {% if tareas|length > 3 %}
+  <button class="carousel-arrow carousel-arrow-left" onclick="moverCarrusel('tareas-carousel',-1)"
+    aria-label="Anterior">◀</button>
+  <button class="carousel-arrow carousel-arrow-right" onclick="moverCarrusel('tareas-carousel',1)"
+    aria-label="Siguiente">▶</button>
+  {% endif %}
+
+  <div id="tareas-carousel" class="{% if tareas|length > 3 %}carousel-track{% else %}cards-grid{% endif %}">
+
+    {% for tarea in tareas %}
+    {% set realizada = tarea.estado in ['realizada','completada'] %}
+    {% set esperando = tarea.estado == 'pendiente_confirmacion' %}
+    {% set pendiente = not realizada and not esperando %}
+
+    {# ¿Es el turno del usuario logueado? #}
+    {% set es_mi_turno = tarea.es_rotativa
+    and tarea.responsable_turno_nombre == mi_nombre
+    and pendiente %}
+
+    {# ¿Es una rotativa donde le toca a otro? #}
+    {% set rotativa_otro = tarea.es_rotativa
+    and tarea.responsable_turno_nombre
+    and tarea.responsable_turno_nombre != mi_nombre
+    and pendiente %}
+
+    <div class="card {% if tareas|length > 3 %}carousel-item-tarea{% endif %}" style="display:flex;flex-direction:column;
+              {% if es_mi_turno %}border:2px solid var(--green);
+              {% elif esperando %}border-color:var(--terra-light);
+              {% elif realizada and not tarea.es_rotativa %}opacity:.7;{% endif %}">
+
+      {# ── CABECERA ── #}
+      <div class="card-header" style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;">
+        <strong style="font-size:.9rem;flex:1;">{{ tarea.descripcion }}</strong>
+        <div style="display:flex;gap:4px;flex-wrap:wrap;align-items:center;flex-shrink:0;">
+          {% if tarea.es_rotativa %}
+          <span class="badge badge-gray" title="Rotativa">🔄</span>
+          {% endif %}
+          {% if tarea.prioridad %}
+          <span
+            class="badge {% if tarea.prioridad=='alta' %}badge-red{% elif tarea.prioridad=='media' %}badge-yellow{% else %}badge-green{% endif %}">
+            {{ tarea.prioridad|capitalize }}
+          </span>
+          {% endif %}
+          {% if tarea.puntos_config is defined and tarea.puntos_config %}
+          <span style="background:var(--cream);border:1px solid var(--cream-dark);
+                     border-radius:4px;padding:1px 6px;font-size:.7rem;color:var(--gray);">
+            {{ tarea.puntos_config }} pts
+          </span>
+          {% endif %}
+        </div>
+      </div>
+
+      {# ── CUERPO ── #}
+      <div class="card-body" style="display:flex;flex-direction:column;gap:8px;flex:1;">
+
+        {% if tarea.fecha %}
+        <div style="font-size:.83rem;color:var(--gray);">
+          📅 {{ tarea.fecha }}{% if tarea.hora %} · {{ tarea.hora }}{% endif %}
+        </div>
+        {% endif %}
+
+        {# ORDEN DE TURNOS — lista con el primero siempre como actual #}
+        {% if tarea.asignados_nombres %}
+        <div>
+          <div style="font-size:.75rem;color:var(--gray);margin-bottom:4px;">
+            {% if tarea.es_rotativa %}🔄 Turno actual → próximos:{% else %}👥 Asignados:{% endif %}
+          </div>
+          <div style="display:flex;flex-direction:column;gap:2px;">
+            {% for nombre in tarea.asignados_nombres %}
+            {% set es_actual = loop.first and tarea.es_rotativa %}
+            <div style="display:flex;align-items:center;gap:8px;padding:5px 10px;
+                        border-radius:var(--radius-sm);
+                        {% if es_actual %}background:var(--green-pale);border:1.5px solid var(--green);
+                        {% else %}background:var(--cream);border:1px solid transparent;{% endif %}">
+              {% if es_actual %}
+              <span style="font-size:.8rem;">👉</span>
+              {% else %}
+              <span style="font-size:.72rem;font-weight:700;color:var(--gray);min-width:16px;text-align:center;">{{ loop.index }}</span>
+              {% endif %}
+              <span style="font-size:.84rem;
+                           {% if es_actual %}font-weight:700;color:var(--green);{% endif %}">
+                {{ nombre }}{% if es_actual %} <span style="font-size:.72rem;font-weight:400;color:var(--gray);">(ahora)</span>{% endif %}
+              </span>
+            </div>
+            {% endfor %}
+          </div>
+        </div>
+        {% endif %}
+
+        {# ══════════════════════════════════
+        NOTIFICACIÓN DE TURNO — solo al responsable actual
+        ══════════════════════════════════ #}
+        {% if tarea.es_rotativa and es_mi_turno and pendiente %}
+        <div style="border:2px solid #f0d060;border-radius:8px;padding:8px 12px;
+                  background:#fffdf0;font-size:.84rem;font-weight:600;
+                  color:var(--charcoal);text-align:center;">
+          <span style="color:var(--green);">{{ mi_nombre }}</span>, hoy te toca la tarea
+        </div>
+        {% endif %}
+
+        {# Contador mensual #}
+        {% if tarea.veces_mes is not none and tarea.veces_mes > 0 %}
+        <div style="font-size:.75rem;background:#f0f4ff;color:#4a6fa5;
+                  padding:3px 8px;border-radius:var(--radius-sm);">
+          📊 {{ tarea.veces_mes }} vez{% if tarea.veces_mes != 1 %}ces{% endif %} este mes
+        </div>
+        {% endif %}
+
+        {% if tarea.notas %}
+        <div style="font-size:.8rem;color:var(--gray);font-style:italic;">{{ tarea.notas }}</div>
+        {% endif %}
+
+        {# Estado #}
+        <div>
+          {% if realizada %}
+          <span class="badge badge-green">✔ Realizada{% if tarea.realizado_por %} por {{ tarea.realizado_por }}{% endif
+            %}</span>
+          {% elif esperando %}
+          <span class="badge" style="background:var(--terra-light);color:var(--terra);">
+            ⏳ Pendiente confirmación{% if tarea.realizado_por %} — {{ tarea.realizado_por }}{% endif %}
+          </span>
+          {% else %}
+          <span class="badge badge-yellow">⏳ Pendiente</span>
+          {% endif %}
+        </div>
+      </div>
+
+      {# ── PIE: ACCIONES ── #}
+      <div class="card-footer" style="display:flex;flex-direction:column;gap:6px;">
+
+        {# Admin confirmando — ve evidencia antes de aprobar #}
+        {% if esperando and usuario_logueado.es_admin %}
+
+        {% if tarea.evidencia_path %}
+        <div style="margin-bottom:6px;">
+          <div style="font-size:.72rem;font-weight:600;color:var(--text-secondary);margin-bottom:4px;">
+            📸 Evidencia enviada por {{ tarea.realizado_por }}:
+          </div>
+          <a href="/static/{{ tarea.evidencia_path }}" target="_blank">
+            <img src="/static/{{ tarea.evidencia_path }}" alt="Evidencia"
+                 style="max-width:100%;max-height:220px;border-radius:10px;border:1.5px solid var(--cream-dark);
+                        display:block;cursor:zoom-in;">
+          </a>
+        </div>
+        {% else %}
+        <div style="font-size:.74rem;color:var(--gray);margin-bottom:6px;padding:6px 10px;
+                    background:var(--cream);border-radius:8px;">
+          ℹ️ No se adjuntó foto de evidencia. {{ tarea.realizado_por }} marcó la tarea como hecha.
+        </div>
+        {% endif %}
+
+        {% if tarea.nota_completar %}
+        <div style="font-size:.78rem;color:var(--text);margin-bottom:6px;padding:6px 10px;
+                    background:var(--cream);border-radius:8px;font-style:italic;">
+          💬 "{{ tarea.nota_completar }}"
+        </div>
+        {% endif %}
+
+        <div style="display:flex;gap:6px;">
+          <form method="POST" action="/tareas/confirmar/{{ tarea.id }}" style="flex:1;">
+            <button class="btn btn-primary" style="width:100%;font-size:.83rem;">✅ Confirmar — pasar turno</button>
+          </form>
+          <form method="POST" action="/tareas/rechazar/{{ tarea.id }}"
+            onsubmit="return confirm('¿Devolver a pendiente? Se le pedirá que la repita.')" style="flex:1;">
+            <button class="btn" style="width:100%;font-size:.83rem;background:var(--terra-light);color:var(--terra);">❌
+              Rechazar</button>
+          </form>
+        </div>
+
+        {# Acciones en tareas pendientes #}
+        {% elif pendiente %}
+
+        {# ── BOTÓN "Yo hice la tarea"
+        Regla simple: si llegaste a ver esta tarjeta, podés completarla.
+        Los no-admin solo ven sus tareas propias (filtradas en la ruta).
+        Los admin ven todas y además pueden marcar por cualquier persona. #}
+
+        {# Botón principal — según si requiere confirmación #}
+        <div>
+          <button onclick="toggleCompletar({{ tarea.id }})"
+            class="btn btn-primary" style="width:100%;font-size:.88rem;padding:10px;">
+            ✅ Yo hice la tarea
+          </button>
+          <div id="completar-{{ tarea.id }}" style="display:none;margin-top:8px;
+               padding:12px;background:var(--cream);border-radius:var(--radius-sm);
+               border:1px solid var(--border);font-size:.83rem;">
+
+            {% if not tarea.es_rotativa and not usuario_logueado.es_admin %}
+            {# Usuario normal — tarea no rotativa: requiere clave admin para certificar #}
+            <form method="POST" action="/tareas/completar_admin/{{ tarea.id }}">
+              <input type="hidden" name="realizado_por" value="{{ mi_nombre }}">
+              <div style="margin-bottom:8px;font-size:.78rem;color:var(--text-secondary);">
+                🔐 Pedile al admin que ingrese su clave para certificar que realizaste la tarea:
+              </div>
+              <input type="password" name="pin_admin" class="form-control"
+                placeholder="Clave del administrador"
+                style="font-size:.82rem;margin-bottom:8px;" autocomplete="off">
+              {% if tarea.requiere_confirmacion %}
+              <div style="background:var(--warning-bg);border-radius:6px;padding:7px 10px;
+                          font-size:.75rem;color:var(--warning);margin-bottom:8px;">
+                ⚠️ Esta tarea requiere certificación por administrador.
+              </div>
+              {% endif %}
+              <div style="display:flex;gap:6px;">
+                <button type="submit" class="btn btn-primary btn-sm" style="flex:1;">🔐 Certificar</button>
+                <button type="button" onclick="toggleCompletar({{ tarea.id }})" class="btn btn-outline btn-sm">Cancelar</button>
+              </div>
+            </form>
+
+            {% elif not tarea.es_rotativa and usuario_logueado.es_admin %}
+            {# Admin — tarea no rotativa: puede confirmar directo o con su clave #}
+            <form method="POST" action="/tareas/completar/{{ tarea.id }}">
+              <input type="hidden" name="realizado_por" value="{{ mi_nombre }}">
+              <div style="display:flex;gap:6px;">
+                <button type="submit" class="btn btn-primary btn-sm" style="flex:1;">✅ Confirmar</button>
+                <button type="button" onclick="toggleCompletar({{ tarea.id }})" class="btn btn-outline btn-sm">Cancelar</button>
+              </div>
+            </form>
+
+            {% else %}
+            {# Rotativa — flujo normal #}
+            <form method="POST" action="/tareas/completar/{{ tarea.id }}" enctype="multipart/form-data">
+              <input type="hidden" name="realizado_por" value="{{ mi_nombre }}">
+              {% if tarea.requiere_confirmacion %}
+              <div style="background:var(--warning-bg);border-radius:6px;padding:7px 10px;
+                          font-size:.74rem;color:var(--warning);margin-bottom:8px;">
+                ⚠️ Esta tarea necesita aprobación del admin. El turno NO pasa al siguiente hasta que se confirme.
+              </div>
+              <div style="margin-bottom:8px;">
+                <label style="font-size:.78rem;font-weight:600;color:var(--text-secondary);display:block;margin-bottom:4px;">
+                  📸 Evidencia (foto)
+                </label>
+                <input type="file" name="evidencia" accept="image/*" capture="environment"
+                  style="font-size:.78rem;width:100%;padding:4px;border:1px solid var(--border);
+                         border-radius:6px;background:var(--card-bg);color:var(--text);">
+              </div>
+              <div style="margin-bottom:8px;">
+                <label style="font-size:.78rem;font-weight:600;color:var(--text-secondary);display:block;margin-bottom:4px;">
+                  💬 Nota (opcional)
+                </label>
+                <input type="text" name="nota_completar" class="form-control"
+                  placeholder="Ej: Lo hice antes de salir al cole..." style="font-size:.82rem;">
+              </div>
+              {% endif %}
+              <div style="display:flex;gap:6px;">
+                <button type="submit" class="btn btn-primary btn-sm" style="flex:1;">
+                  {% if tarea.requiere_confirmacion %}✅ Marcar como hecha{% else %}✅ Confirmar que la hice{% endif %}
+                </button>
+                <button type="button" onclick="toggleCompletar({{ tarea.id }})" class="btn btn-outline btn-sm">Cancelar</button>
+              </div>
+            </form>
+            {% endif %}
+          </div>
+        </div>
+
+        {# Ceder turno — solo si es mi turno en una rotativa #}
+        {% if tarea.es_mi_turno and tarea.es_rotativa and tarea.tarea_base_id %}
+        <form method="POST" action="/tareas/ceder_turno/{{ tarea.tarea_base_id }}">
+          <button class="btn btn-outline" style="width:100%;font-size:.78rem;">
+            ↩️ Ceder mi turno al siguiente
+          </button>
+        </form>
+        {% endif %}
+
+        {# Admin: marcar como completada por otra persona #}
+        {% if usuario_logueado.es_admin %}
+        <form method="POST" action="/tareas/completar/{{ tarea.id }}" style="display:flex;gap:6px;margin-top:4px;">
+          <select name="realizado_por" class="form-control" style="font-size:.78rem;height:32px;flex:1;">
+            {% for u in lista_usuarios %}
+            <option value="{{ u.nombre }}" {% if u.nombre==tarea.responsable_turno_nombre %}selected{% endif %}>
+              {{ u.nombre }}
+            </option>
+            {% endfor %}
+          </select>
+          <button class="btn btn-outline btn-sm" style="white-space:nowrap;font-size:.75rem;">
+            Marcar como...
+          </button>
+        </form>
+        {% endif %}
+
+        {% endif %}
+
+        {# Admin: editar / eliminar #}
+        {% if usuario_logueado.es_admin %}
+        <div style="display:flex;gap:6px;justify-content:flex-end;">
+          <a href="/tareas/editar/{{ tarea.id }}" class="btn btn-outline btn-sm">✏️</a>
+          <form method="POST" action="/tareas/eliminar/{{ tarea.id }}" onsubmit="return confirm('¿Eliminar?')"
+            style="margin:0;">
+            <button class="btn btn-sm" style="background:#fff0f0;color:#c0392b;">🗑️</button>
+          </form>
+        </div>
+        {% endif %}
+
+      </div>
+    </div>
+    {% endfor %}
+
+  </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  function moverCarrusel(id, dir) {
+    var el = document.getElementById(id);
+    if (!el) return;
+    var item = el.querySelector('.carousel-item-tarea');
+    var step = item ? item.offsetWidth + 16 : 300;
+    el.scrollBy({ left: dir * step * 3, behavior: 'smooth' });
+  }
+</script>
+
+<script>
+function toggleTareaLibre() {
+  var p = document.getElementById('tarea-libre-panel');
+  if (p) p.style.display = p.style.display === 'none' ? 'block' : 'none';
+}
+function toggleCompletar(id) {
+  var panel = document.getElementById('completar-' + id);
+  if (panel) panel.style.display = panel.style.display === 'none' ? 'block' : 'none';
+}
+</script>
+{% endblock %}

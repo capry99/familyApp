@@ -1,0 +1,204 @@
+{% extends 'sistema/base.html' %}
+{% block titulo %}{% if receta %}Editar receta{% else %}Nueva receta{% endif %} — FamilyApp{% endblock %}
+{% block titulo_pagina %}🍳 {% if receta %}Editar receta{% else %}Nueva receta{% endif %}{% endblock %}
+
+{% block extra_css %}
+<style>
+.ing-row { display:grid; grid-template-columns:1fr 80px 110px 32px; gap:8px; align-items:center; margin-bottom:8px; }
+.ing-row input, .ing-row select { height:36px; }
+.foto-preview { width:100%; max-height:200px; object-fit:cover; border-radius:var(--radius); margin-top:8px; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="page-title">
+    <a href="/cocina?tab=recetas" style="color:var(--gray);text-decoration:none;font-size:.85rem;">← Recetas</a><br>
+    {% if receta %}Editar: {{ receta.nombre }}{% else %}Nueva receta{% endif %}
+  </div>
+</div>
+
+<form method="POST"
+      action="{% if receta %}/cocina/receta/{{ receta.id }}/editar{% else %}/cocina/receta/nueva{% endif %}"
+      enctype="multipart/form-data">
+
+  <div style="display:grid;grid-template-columns:2fr 1fr;gap:20px;align-items:start;">
+
+    {# ── COLUMNA IZQUIERDA ── #}
+    <div>
+      <div class="card" style="margin-bottom:16px;">
+        <div class="card-header"><strong>📝 Información general</strong></div>
+        <div class="card-body">
+          <div class="form-group">
+            <label class="form-label">Nombre de la receta *</label>
+            <input type="text" name="nombre" class="form-control" required
+                   value="{{ receta.nombre if receta else '' }}" placeholder="Ej: Milanesas a la napolitana">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Descripción</label>
+            <textarea name="descripcion" class="form-control" rows="3"
+                      placeholder="Contá brevemente de qué se trata...">{{ receta.descripcion if receta else '' }}</textarea>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;">
+            <div class="form-group">
+              <label class="form-label">Categoría</label>
+              <select name="categoria" class="form-control">
+                {% for val, lbl in [('desayuno','☕ Desayuno'),('almuerzo','🥗 Almuerzo'),('merienda','🍰 Merienda'),('cena','🌙 Cena')] %}
+                <option value="{{ val }}" {% if receta and receta.categoria == val %}selected{% endif %}>{{ lbl }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Estación</label>
+              <select name="estacion" class="form-control">
+                {% for val, lbl in [('todo','🔁 Todo el año'),('verano','☀️ Verano'),('otonio','🍂 Otoño'),('invierno','❄️ Invierno'),('primavera','🌸 Primavera')] %}
+                <option value="{{ val }}" {% if receta and receta.estacion == val %}selected{% elif not receta and val == 'todo' %}selected{% endif %}>{{ lbl }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Clima ideal</label>
+              <select name="clima" class="form-control">
+                {% for val, lbl in [('cualquiera','✅ Cualquiera'),('caluroso','🔥 Caluroso'),('frio','🧊 Frío')] %}
+                <option value="{{ val }}" {% if receta and receta.clima == val %}selected{% endif %}>{{ lbl }}</option>
+                {% endfor %}
+              </select>
+            </div>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;">
+            <div class="form-group">
+              <label class="form-label">⏱ Tiempo prep. (min)</label>
+              <input type="number" name="tiempo_prep" class="form-control" min="5" max="480"
+                     value="{{ receta.tiempo_prep if receta else 30 }}">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Dificultad</label>
+              <select name="dificultad" class="form-control">
+                {% for val, lbl in [('facil','😊 Fácil'),('media','😐 Media'),('dificil','😅 Difícil')] %}
+                <option value="{{ val }}" {% if receta and receta.dificultad == val %}selected{% endif %}>{{ lbl }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Raciones base 🍽️</label>
+              <input type="number" name="raciones_base" class="form-control" min="1" max="50"
+                     value="{{ receta.raciones_base if receta else 4 }}">
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {# ── INGREDIENTES ── #}
+      <div class="card">
+        <div class="card-header" style="display:flex;align-items:center;justify-content:space-between;">
+          <strong>🛒 Ingredientes</strong>
+          <button type="button" onclick="agregarIngrediente()" class="btn btn-ghost" style="font-size:.78rem;">+ Agregar</button>
+        </div>
+        <div class="card-body">
+          <div style="display:grid;grid-template-columns:1fr 80px 110px 32px;gap:8px;margin-bottom:6px;">
+            <span style="font-size:.72rem;color:var(--gray);font-weight:600;text-transform:uppercase;">Ingrediente</span>
+            <span style="font-size:.72rem;color:var(--gray);font-weight:600;text-transform:uppercase;">Cantidad</span>
+            <span style="font-size:.72rem;color:var(--gray);font-weight:600;text-transform:uppercase;">Unidad</span>
+            <span></span>
+          </div>
+          <div id="ingredientes-container">
+            {% if ingredientes %}
+              {% for ing in ingredientes %}
+              <div class="ing-row">
+                <input type="text" name="ing_nombre[]" class="form-control" value="{{ ing.nombre }}" placeholder="Ej: Arroz" required>
+                <input type="number" name="ing_cantidad[]" class="form-control" value="{{ ing.cantidad }}" step="0.01" min="0.01">
+                <select name="ing_unidad[]" class="form-control">
+                  {% for u in ['unidad','kg','grs','litro','ml','taza','cdita','cda'] %}
+                  <option {% if ing.unidad == u %}selected{% endif %}>{{ u }}</option>
+                  {% endfor %}
+                </select>
+                <button type="button" onclick="this.parentElement.remove()"
+                        style="background:var(--terra-light);color:var(--terra);border:none;border-radius:6px;
+                               width:32px;height:36px;cursor:pointer;font-size:.9rem;">✕</button>
+              </div>
+              {% endfor %}
+            {% else %}
+              <div class="ing-row">
+                <input type="text" name="ing_nombre[]" class="form-control" placeholder="Ej: Arroz">
+                <input type="number" name="ing_cantidad[]" class="form-control" value="1" step="0.01" min="0.01">
+                <select name="ing_unidad[]" class="form-control">
+                  {% for u in ['unidad','kg','grs','litro','ml','taza','cdita','cda'] %}
+                  <option>{{ u }}</option>
+                  {% endfor %}
+                </select>
+                <button type="button" onclick="this.parentElement.remove()"
+                        style="background:var(--terra-light);color:var(--terra);border:none;border-radius:6px;
+                               width:32px;height:36px;cursor:pointer;font-size:.9rem;">✕</button>
+              </div>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+    </div>
+
+    {# ── COLUMNA DERECHA ── #}
+    <div>
+      <div class="card" style="margin-bottom:16px;">
+        <div class="card-header"><strong>📷 Foto</strong></div>
+        <div class="card-body">
+          {% if receta and receta.foto %}
+          <img src="/static/{{ receta.foto }}" class="foto-preview" id="foto-preview-img">
+          {% else %}
+          <img id="foto-preview-img" class="foto-preview" style="display:none;">
+          {% endif %}
+          <input type="file" name="foto" accept="image/*" class="form-control"
+                 style="margin-top:8px;" onchange="previewFoto(this)">
+          <div style="font-size:.75rem;color:var(--gray);margin-top:4px;">JPG, PNG, WEBP. Máx 5 MB.</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-body" style="display:flex;flex-direction:column;gap:8px;">
+          <button type="submit" class="btn btn-primary" style="width:100%;">
+            {% if receta %}💾 Guardar cambios{% else %}✅ Crear receta{% endif %}
+          </button>
+          <a href="{% if receta %}/cocina/receta/{{ receta.id }}{% else %}/cocina?tab=recetas{% endif %}"
+             class="btn btn-ghost" style="width:100%;text-align:center;">Cancelar</a>
+          {% if receta %}
+          <form method="POST" action="/cocina/receta/{{ receta.id }}/eliminar"
+                onsubmit="return confirm('¿Eliminar esta receta?')" style="margin-top:8px;">
+            <button type="submit" class="btn btn-danger" style="width:100%;font-size:.82rem;">🗑️ Eliminar receta</button>
+          </form>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+</form>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+var UNIDADES = ['unidad','kg','grs','litro','ml','taza','cdita','cda'];
+
+function agregarIngrediente() {
+  var cont = document.getElementById('ingredientes-container');
+  var row = document.createElement('div');
+  row.className = 'ing-row';
+  var opts = UNIDADES.map(u => `<option>${u}</option>`).join('');
+  row.innerHTML = `
+    <input type="text" name="ing_nombre[]" class="form-control" placeholder="Ingrediente" required>
+    <input type="number" name="ing_cantidad[]" class="form-control" value="1" step="0.01" min="0.01">
+    <select name="ing_unidad[]" class="form-control">${opts}</select>
+    <button type="button" onclick="this.parentElement.remove()"
+            style="background:var(--terra-light);color:var(--terra);border:none;border-radius:6px;
+                   width:32px;height:36px;cursor:pointer;font-size:.9rem;">✕</button>`;
+  cont.appendChild(row);
+  row.querySelector('input[type=text]').focus();
+}
+
+function previewFoto(input) {
+  var img = document.getElementById('foto-preview-img');
+  if (input.files && input.files[0]) {
+    var reader = new FileReader();
+    reader.onload = function(e) { img.src = e.target.result; img.style.display = 'block'; };
+    reader.readAsDataURL(input.files[0]);
+  }
+}
+</script>
+{% endblock %}

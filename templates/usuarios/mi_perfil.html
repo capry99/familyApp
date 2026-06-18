@@ -1,0 +1,143 @@
+{% extends "sistema/base.html" %}
+{% block titulo %}Mi perfil{% endblock %}
+{% block titulo_pagina %}👤 Mi perfil{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h1 class="page-title">👤 Mi perfil visual</h1>
+</div>
+
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;max-width:680px;">
+  <!-- Preview -->
+  <div class="card" style="padding:24px;text-align:center;">
+    <div style="margin-bottom:12px;">
+      {% if perfil and perfil.avatar_path %}
+      <img id="preview" src="{{ url_for('static', filename=perfil.avatar_path) }}"
+           style="width:80px;height:80px;border-radius:50%;object-fit:cover;border:3px solid var(--cream-dark);">
+      {% else %}
+      <div id="preview-circle"
+           style="width:80px;height:80px;border-radius:50%;display:inline-flex;align-items:center;
+                  justify-content:center;font-size:2rem;font-weight:700;color:#fff;
+                  background:{{ perfil.color_avatar if perfil and perfil.color_avatar else '#2E86AB' }};
+                  position:relative;margin:0 auto;">
+        <span id="preview-inicial">{{ iniciales }}</span>
+        <span id="preview-emoji" style="position:absolute;bottom:-4px;right:-4px;font-size:1.1rem;">
+          {{ perfil.emoji_perfil if perfil else '' }}
+        </span>
+      </div>
+      <img id="preview" style="display:none;width:80px;height:80px;border-radius:50%;object-fit:cover;">
+      {% endif %}
+    </div>
+    <div style="font-weight:600;font-size:1rem;">{{ nombre }}</div>
+    <div style="font-size:.8rem;color:var(--gray);margin-top:4px;">
+      {% if usuario_logueado.es_admin %}Admin{% else %}Integrante{% endif %}
+    </div>
+  </div>
+
+  <!-- Formulario -->
+  <div class="card" style="padding:20px;">
+    <form method="post" enctype="multipart/form-data" id="form-perfil">
+
+      <!-- Foto -->
+      <div class="form-group">
+        <label class="form-label">📷 Foto de perfil</label>
+        <input type="file" name="foto" id="foto" accept="image/jpeg,image/png,image/gif,image/webp"
+               class="form-control" onchange="previewFoto(this)">
+        <div style="font-size:.73rem;color:var(--gray);margin-top:3px;">JPG/PNG/GIF/WEBP, máx. 2MB</div>
+      </div>
+
+      <!-- Color avatar -->
+      <div class="form-group">
+        <label class="form-label">🎨 Color del círculo avatar</label>
+        <input type="color" name="color_avatar" id="color-avatar"
+               value="{{ perfil.color_avatar if perfil and perfil.color_avatar else '#2E86AB' }}"
+               class="form-control" style="height:38px;padding:2px;"
+               oninput="actualizarColorPreview(this.value)">
+      </div>
+
+      <!-- Emoji -->
+      <div class="form-group">
+        <label class="form-label">😊 Emoji de perfil</label>
+        <input type="text" name="emoji_perfil" id="emoji-input" maxlength="2"
+               value="{{ perfil.emoji_perfil if perfil else '' }}"
+               class="form-control" style="width:60px;font-size:1.3rem;"
+               oninput="actualizarEmoji(this.value)">
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;">
+          {% for em in ['🏠','👨','👩','🧒','👧','👦','🐶','🐱','🌟','⚽','🎮','🎨'] %}
+          <button type="button" onclick="setEmoji('{{ em }}')"
+                  style="background:var(--cream);border:1px solid var(--cream-dark);
+                         border-radius:6px;padding:4px 6px;font-size:1.1rem;cursor:pointer;">{{ em }}</button>
+          {% endfor %}
+        </div>
+      </div>
+
+      <!-- Tema -->
+      <div class="form-group">
+        <label class="form-label">🌓 Tema</label>
+        <div style="display:flex;gap:8px;">
+          {% for val, icon, label in [('light','☀️','Claro'),('dark','🌙','Oscuro'),('auto','⚙️','Auto')] %}
+          <label style="flex:1;cursor:pointer;">
+            <input type="radio" name="tema" value="{{ val }}"
+                   {% if perfil and perfil.tema == val %}checked{% elif not perfil and val == 'auto' %}checked{% endif %}
+                   onchange="previewTema('{{ val }}')" style="display:none;">
+            <div class="tema-btn" data-val="{{ val }}"
+                 style="text-align:center;padding:8px;border:1.5px solid var(--cream-dark);
+                        border-radius:8px;font-size:.8rem;{% if (perfil and perfil.tema == val) or (not perfil and val == 'auto') %}background:var(--primary);color:#fff;{% endif %}">
+              {{ icon }}<br>{{ label }}
+            </div>
+          </label>
+          {% endfor %}
+        </div>
+      </div>
+
+      <button class="btn btn-primary" style="width:100%;">💾 Guardar perfil</button>
+    </form>
+  </div>
+</div>
+
+<script>
+function previewFoto(input) {
+  if (!input.files[0]) return;
+  var f = input.files[0];
+  if (f.size > 2097152) { alert('La imagen supera 2MB.'); input.value=''; return; }
+  if (!['image/jpeg','image/png','image/gif','image/webp'].includes(f.type)) {
+    alert('Tipo no permitido.'); input.value=''; return;
+  }
+  var reader = new FileReader();
+  reader.onload = function(ev) {
+    var prev = document.getElementById('preview');
+    var circ = document.getElementById('preview-circle');
+    if (prev) { prev.src = ev.target.result; prev.style.display = 'inline-block'; }
+    if (circ) circ.style.display = 'none';
+  };
+  reader.readAsDataURL(f);
+}
+
+function actualizarColorPreview(color) {
+  var circ = document.getElementById('preview-circle');
+  if (circ) circ.style.background = color;
+}
+
+function setEmoji(em) {
+  document.getElementById('emoji-input').value = em;
+  actualizarEmoji(em);
+}
+function actualizarEmoji(em) {
+  var span = document.getElementById('preview-emoji');
+  if (span) span.textContent = em;
+}
+
+function previewTema(val) {
+  var html = document.documentElement;
+  html.classList.remove('dark-mode','light-mode');
+  if (val === 'dark') html.classList.add('dark-mode');
+  else if (val === 'light') html.classList.add('light-mode');
+  // Actualizar estilos de los botones
+  document.querySelectorAll('.tema-btn').forEach(function(btn) {
+    var sel = btn.dataset.val === val;
+    btn.style.background = sel ? 'var(--primary)' : '';
+    btn.style.color      = sel ? '#fff' : '';
+    btn.style.borderColor= sel ? 'var(--primary)' : 'var(--cream-dark)';
+  });
+}
+</script>
+{% endblock %}

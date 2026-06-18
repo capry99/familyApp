@@ -1,0 +1,216 @@
+{% extends 'sistema/base.html' %}
+{% block titulo %}{{ receta.nombre }} — Cocina{% endblock %}
+{% block titulo_pagina %}🍳 Receta{% endblock %}
+
+{% block extra_css %}
+<style>
+.ing-list li { padding:6px 0; border-bottom:1px solid var(--cream-dark); font-size:.88rem; display:flex; align-items:center; gap:8px; }
+.ing-list li:last-child { border:none; }
+.ing-falta { color:var(--terra); font-weight:600; }
+.ing-ok    { color:var(--green); }
+.raciones-control { display:flex; align-items:center; gap:10px; }
+.raciones-control button { width:32px; height:32px; border:1.5px solid var(--cream-dark); border-radius:50%;
+  background:var(--white); cursor:pointer; font-size:1.1rem; font-weight:700; }
+.raciones-control button:hover { background:var(--cream); }
+#raciones-num { font-size:1.1rem; font-weight:700; min-width:28px; text-align:center; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="page-title">
+    <a href="/cocina?tab=recetas" style="color:var(--gray);text-decoration:none;font-size:.85rem;">← Recetas</a><br>
+    {{ receta.nombre }}
+  </div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;">
+    <form method="POST" action="/cocina/receta/{{ receta.id }}/favorita">
+      <button class="btn btn-outline" style="font-size:.9rem;">
+        {% if receta.favorita %}⭐{% else %}☆{% endif %} Favorita
+      </button>
+    </form>
+    <a href="/cocina/receta/{{ receta.id }}/editar" class="btn btn-ghost">✏️ Editar</a>
+  </div>
+</div>
+
+<div style="display:grid;grid-template-columns:2fr 1fr;gap:20px;align-items:start;">
+
+  {# ── COLUMNA PRINCIPAL ── #}
+  <div>
+    {% if receta.foto %}
+    <div style="margin-bottom:16px;">
+      <img src="/static/{{ receta.foto }}" alt="{{ receta.nombre }}"
+           style="width:100%;max-height:320px;object-fit:cover;border-radius:var(--radius);box-shadow:var(--shadow);">
+    </div>
+    {% endif %}
+
+    {# CHIPS META #}
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px;">
+      <span class="chip">{{ receta.categoria | capitalize }}</span>
+      <span class="chip">⏱ {{ receta.tiempo_prep }} min</span>
+      {% if receta.dificultad == 'facil' %}<span class="chip verde">😊 Fácil</span>
+      {% elif receta.dificultad == 'dificil' %}<span class="chip terra">😅 Difícil</span>
+      {% else %}<span class="chip">😐 Media</span>{% endif %}
+      {% if receta.estacion != 'todo' %}<span class="chip">{{ receta.estacion | capitalize }}</span>{% endif %}
+      {% if receta.clima != 'cualquiera' %}<span class="chip">
+        {% if receta.clima == 'caluroso' %}🔥{% else %}🧊{% endif %} {{ receta.clima | capitalize }}</span>{% endif %}
+    </div>
+
+    {% if receta.descripcion %}
+    <div class="card" style="margin-bottom:16px;">
+      <div class="card-body" style="font-size:.9rem;line-height:1.6;color:var(--charcoal);">
+        {{ receta.descripcion }}
+      </div>
+    </div>
+    {% endif %}
+
+    {# ── INGREDIENTES CON ESCALA ── #}
+    <div class="card">
+      <div class="card-header" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;">
+        <strong>🛒 Ingredientes</strong>
+        <div class="raciones-control">
+          <button type="button" onclick="cambiarRaciones(-1)">−</button>
+          <span id="raciones-num">{{ comensales }}</span>
+          <button type="button" onclick="cambiarRaciones(1)">+</button>
+          <span style="font-size:.82rem;color:var(--gray);">personas</span>
+          <a id="link-raciones" href="/cocina/receta/{{ receta.id }}?comensales={{ comensales }}"
+             class="btn btn-ghost" style="font-size:.75rem;">↻ Recalcular</a>
+        </div>
+      </div>
+      <div class="card-body" style="padding:0 14px;">
+        <ul class="ing-list" style="list-style:none;padding:0;margin:0;" id="ing-lista">
+          {% for ing in ingredientes %}
+          {% set cant_ajustada = ing.cantidad * factor %}
+          {% set falta = faltantes | selectattr('id', 'eq', ing.id) | list %}
+          <li>
+            <span class="{% if falta %}ing-falta{% else %}ing-ok{% endif %}" style="font-size:.9rem;">
+              {% if falta %}⚠️{% else %}✔{% endif %}
+            </span>
+            <span class="ing-cantidad" data-base="{{ ing.cantidad }}" style="font-weight:600;min-width:70px;">
+              {% if cant_ajustada == cant_ajustada | int %}{{ cant_ajustada | int }}{% else %}{{ '%.1f' | format(cant_ajustada) }}{% endif %}
+              {{ ing.unidad }}
+            </span>
+            <span>{{ ing.nombre }}</span>
+            {% if falta %}
+            <span style="font-size:.75rem;color:var(--terra);margin-left:auto;">
+              (tengo {{ falta[0].tengo | round(1) }})
+            </span>
+            {% endif %}
+          </li>
+          {% endfor %}
+        </ul>
+      </div>
+      {% if ingredientes %}
+      <div class="card-footer" style="display:flex;gap:8px;flex-wrap:wrap;">
+        {% if tengo_todo %}
+        <form method="POST" action="/cocina/receta/{{ receta.id }}/cocinar">
+          <input type="hidden" name="comensales" id="form-comensales" value="{{ comensales }}">
+          <button type="submit" class="btn btn-primary"
+                  onclick="return confirm('¿Marcar como cocinada? Esto descontará los ingredientes del inventario.')"
+                  style="font-size:.85rem;">
+            🍳 Marcar como cocinada (descontar inventario)
+          </button>
+        </form>
+        {% else %}
+        <div style="display:flex;flex-direction:column;gap:8px;width:100%;">
+          <div style="font-size:.82rem;color:var(--terra);font-weight:600;">
+            ⚠️ Faltan {{ faltantes | length }} ingrediente{% if faltantes|length != 1 %}s{% endif %} en tu despensa
+          </div>
+          <form method="POST" action="/cocina/planificador/lista-compras" style="display:inline;">
+            <a href="/cocina?tab=despensa" class="btn btn-outline" style="font-size:.82rem;">🥫 Ver despensa</a>
+          </form>
+        </div>
+        {% endif %}
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+  {# ── COLUMNA LATERAL ── #}
+  <div>
+    {# Estado de despensa #}
+    <div class="card" style="margin-bottom:16px;{% if tengo_todo %}border-top:3px solid var(--green);{% else %}border-top:3px solid var(--terra);{% endif %}">
+      <div class="card-header">
+        <strong>{% if tengo_todo %}✅ Podés cocinar esto{% else %}⚠️ Te faltan ingredientes{% endif %}</strong>
+      </div>
+      <div class="card-body">
+        {% if tengo_todo %}
+        <div style="font-size:.85rem;color:var(--green);">Tenés todos los ingredientes en tu despensa. ¡Listo para cocinar!</div>
+        {% else %}
+        <div style="font-size:.82rem;color:var(--gray);margin-bottom:8px;">Ingredientes faltantes:</div>
+        {% for f in faltantes %}
+        <div style="padding:5px 0;border-bottom:1px solid var(--cream-dark);font-size:.82rem;">
+          <span style="font-weight:600;color:var(--terra);">{{ f.nombre }}</span><br>
+          <span style="font-size:.75rem;color:var(--gray);">
+            Necesitás {{ '%.1f'|format(f.falta) }} {{ f.unidad }}
+            {% if f.tengo > 0 %}(tenés {{ '%.1f'|format(f.tengo) }}){% else %}(no tenés){% endif %}
+          </span>
+        </div>
+        {% endfor %}
+        <div style="margin-top:10px;">
+          <a href="/cocina?tab=despensa" class="btn btn-outline" style="width:100%;text-align:center;font-size:.8rem;display:block;">
+            🥫 Actualizar despensa
+          </a>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+
+    {# Raciones base #}
+    <div class="card" style="margin-bottom:16px;">
+      <div class="card-header"><strong>📊 Datos de la receta</strong></div>
+      <div class="card-body" style="font-size:.84rem;display:flex;flex-direction:column;gap:6px;">
+        <div style="display:flex;justify-content:space-between;">
+          <span style="color:var(--gray);">Raciones base</span>
+          <span style="font-weight:600;">{{ receta.raciones_base }} personas</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;">
+          <span style="color:var(--gray);">Tiempo</span>
+          <span style="font-weight:600;">{{ receta.tiempo_prep }} min</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;">
+          <span style="color:var(--gray);">Dificultad</span>
+          <span style="font-weight:600;">{{ receta.dificultad | capitalize }}</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;">
+          <span style="color:var(--gray);">Categoría</span>
+          <span style="font-weight:600;">{{ receta.categoria | capitalize }}</span>
+        </div>
+      </div>
+    </div>
+
+    {# Acciones #}
+    <div class="card">
+      <div class="card-body" style="display:flex;flex-direction:column;gap:8px;">
+        <a href="/cocina/receta/{{ receta.id }}/editar" class="btn btn-outline" style="text-align:center;">✏️ Editar receta</a>
+        <form method="POST" action="/cocina/receta/{{ receta.id }}/favorita">
+          <button class="btn btn-ghost" style="width:100%;">
+            {% if receta.favorita %}☆ Quitar de favoritas{% else %}⭐ Agregar a favoritas{% endif %}
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+var racionesBase = {{ receta.raciones_base }};
+var comensalesActual = {{ comensales }};
+
+function cambiarRaciones(delta) {
+  comensalesActual = Math.max(1, comensalesActual + delta);
+  document.getElementById('raciones-num').textContent = comensalesActual;
+  document.getElementById('form-comensales').value = comensalesActual;
+  document.getElementById('link-raciones').href = '/cocina/receta/{{ receta.id }}?comensales=' + comensalesActual;
+  var factor = comensalesActual / racionesBase;
+  document.querySelectorAll('.ing-cantidad').forEach(function(el) {
+    var base = parseFloat(el.dataset.base);
+    var calc = base * factor;
+    var txt = (calc === Math.round(calc)) ? Math.round(calc) : calc.toFixed(1);
+    var uni = el.textContent.trim().split(' ').slice(1).join(' ');
+    el.textContent = txt + ' ' + uni;
+  });
+}
+</script>
+{% endblock %}

@@ -1,0 +1,28 @@
+{% extends 'sistema/base.html' %}
+{% block titulo %}Cambiar contraseña — FamilyApp{% endblock %}
+{% block titulo_pagina %}Cambiar contraseña{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="page-title">🔑 Cambiar contraseña</div>
+  <a href="/usuarios" class="btn btn-outline">← Volver</a>
+</div>
+
+<div class="form-panel">
+  <form method="POST" action="/cambiar_clave">
+    <div class="form-group">
+      <label class="form-label">Contraseña actual</label>
+      <input type="password" name="clave_actual" class="form-control" required autofocus>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Nueva contraseña</label>
+      <input type="password" name="nueva_clave" class="form-control" required minlength="4">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Confirmar nueva contraseña</label>
+      <input type="password" name="confirmar" class="form-control" required minlength="4">
+    </div>
+    <button type="submit" class="btn btn-primary">Actualizar contraseña</button>
+  </form>
+</div>
+{% endblock %}

@@ -1,0 +1,59 @@
+{% extends 'sistema/base.html' %}
+{% block titulo %}Importar datos — FamilyApp{% endblock %}
+{% block titulo_pagina %}Importar base de datos{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="page-title">
+    <a href="/usuarios" style="color:var(--gray);text-decoration:none;font-size:.85rem;">← Volver</a><br>
+    📥 Importar datos externos
+  </div>
+</div>
+
+<div style="max-width:520px;">
+  <div class="card" style="margin-bottom:16px;">
+    <div class="card-header"><strong>ℹ️ ¿Cómo funciona?</strong></div>
+    <div class="card-body" style="font-size:.85rem;color:var(--gray);display:flex;flex-direction:column;gap:6px;">
+      <p>Podés subir cualquier archivo <strong>.sqlite</strong> de un proyecto anterior. El sistema detecta automáticamente qué tablas y columnas son compatibles y sólo importa lo que puede mapear.</p>
+      <p>Las columnas que no existen en la base actual se ignoran sin errores. Podés elegir entre <strong>agregar</strong> los datos (sin borrar los actuales) o <strong>reemplazar</strong> la tabla completa.</p>
+      <p>Tablas importables: <code>usuarios, tareas, eventos, compras, finanzas, documentos, salud, etc.</code></p>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header"><strong>📂 Subir archivo</strong></div>
+    <div class="card-body">
+      <form method="POST" action="/importar" enctype="multipart/form-data" style="display:flex;flex-direction:column;gap:14px;">
+
+        <div class="form-group">
+          <label class="form-label">Archivo .sqlite *</label>
+          <input type="file" name="archivo_bd" accept=".sqlite" class="form-control" required>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Tabla específica (opcional)</label>
+          <input type="text" name="tabla" class="form-control" placeholder="Ej: usuarios — dejar vacío para importar todo">
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Modo de importación</label>
+          <div style="display:flex;flex-direction:column;gap:6px;margin-top:4px;">
+            <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:.88rem;">
+              <input type="radio" name="modo" value="agregar" checked style="accent-color:var(--green);">
+              <span><strong>Agregar</strong> — suma los datos sin borrar los existentes</span>
+            </label>
+            <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:.88rem;">
+              <input type="radio" name="modo" value="reemplazar" style="accent-color:var(--terra);">
+              <span><strong>Reemplazar</strong> — borra primero y luego importa <span style="color:var(--terra);">(¡cuidado!)</span></span>
+            </label>
+          </div>
+        </div>
+
+        <button type="submit" class="btn btn-primary" onclick="return confirm('¿Confirmar importación?')">
+          📥 Importar
+        </button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

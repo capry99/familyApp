@@ -1,0 +1,67 @@
+{% extends 'sistema/base.html' %}
+{% block titulo %}Agregar documento — FamilyApp{% endblock %}
+{% block titulo_pagina %}Documentos{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="page-title">📁 Agregar documento</div>
+  <a href="/documentos" class="btn btn-outline">← Volver</a>
+</div>
+
+<div class="form-panel">
+  <form method="POST" action="/documentos/agregar">
+    <div class="form-group">
+      <label class="form-label">Integrante</label>
+      <select name="usuario_id" class="form-control" required>
+        <option value="">Seleccioná…</option>
+        {% for u in usuarios %}
+        <option value="{{ u.id }}">{{ u.nombre }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Nombre del documento</label>
+        <input type="text" name="nombre" class="form-control" required placeholder="Ej: DNI, Pasaporte, CUIL…">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Tipo</label>
+        <select name="tipo" class="form-control">
+          <option value="">— Seleccioná —</option>
+          <option>DNI</option>
+          <option>Pasaporte</option>
+          <option>CUIL/CUIT</option>
+          <option>Licencia de conducir</option>
+          <option>Seguro</option>
+          <option>Título</option>
+          <option>Otro</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">Número de documento</label>
+      <input type="text" name="numero" class="form-control" placeholder="Ej: 30.123.456">
+    </div>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Fecha de emisión</label>
+        <input type="date" name="fecha_emision" class="form-control">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Fecha de vencimiento</label>
+        <input type="date" name="fecha_vencimiento" class="form-control">
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">Observaciones</label>
+      <input type="text" name="observaciones" class="form-control" placeholder="Notas adicionales…">
+    </div>
+
+    <button type="submit" class="btn btn-primary">Guardar documento</button>
+  </form>
+</div>
+{% endblock %}

@@ -1,0 +1,523 @@
+{% extends 'sistema/base.html' %}
+{% block titulo %}Objetivos — FamilyApp{% endblock %}
+{% block titulo_pagina %}🎯 Objetivos{% endblock %}
+
+{% block content %}
+<div class="page-header" style="margin-bottom:16px;">
+  <div class="page-title">🎯 Objetivos</div>
+  <button onclick="toggleForm()" class="btn btn-primary">➕ Nuevo objetivo</button>
+</div>
+
+{# ── TABS OBJETIVOS / POMODORO ── #}
+<div style="display:flex;gap:4px;background:var(--cream);border-radius:var(--radius);
+            padding:4px;margin-bottom:20px;max-width:360px;">
+  <button id="tab-btn-obj" onclick="setTab('obj')"
+    style="flex:1;padding:9px 8px;border:none;border-radius:calc(var(--radius) - 2px);
+           cursor:pointer;font-size:.85rem;font-weight:600;transition:.15s;
+           background:var(--white);color:var(--dark);box-shadow:var(--shadow);">
+    🎯 Objetivos
+  </button>
+  <button id="tab-btn-pomo" onclick="setTab('pomo')"
+    style="flex:1;padding:9px 8px;border:none;border-radius:calc(var(--radius) - 2px);
+           cursor:pointer;font-size:.85rem;font-weight:600;transition:.15s;
+           background:transparent;color:var(--gray);">
+    🍅 Pomodoro
+  </button>
+</div>
+
+{# ════════ TAB: OBJETIVOS ════════ #}
+<div id="panel-obj">
+
+{# ── SECCIÓN PARETO ── #}
+<div class="card" style="margin-bottom:20px;border-left:4px solid var(--warning,#d97706);">
+  <div class="card-header" style="cursor:pointer;" onclick="this.nextElementSibling.style.display = this.nextElementSibling.style.display==='none' ? 'block' : 'none'">
+    <strong>📐 Principio de Pareto (80/20) aplicado a tus objetivos</strong>
+    <span style="font-size:.78rem;color:var(--text-secondary);">▼ leer más</span>
+  </div>
+  <div class="card-body" style="display:none;">
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;flex-wrap:wrap;">
+      <div>
+        <div style="font-weight:700;font-size:.9rem;margin-bottom:8px;color:var(--warning,#d97706);">⚡ ¿Qué es el 80/20?</div>
+        <p style="font-size:.85rem;color:var(--text-secondary);line-height:1.65;margin:0;">
+          El economista Vilfredo Pareto descubrió que el <strong>20% de las causas</strong>
+          produce el <strong>80% de los resultados</strong>. Aplicado a objetivos:
+          <em>solo 2 de cada 10 acciones generan la mayor parte del progreso</em>.
+        </p>
+      </div>
+      <div>
+        <div style="font-weight:700;font-size:.9rem;margin-bottom:8px;color:var(--primary);">🎯 ¿Cómo usarlo?</div>
+        <ul style="font-size:.84rem;color:var(--text-secondary);line-height:1.7;padding-left:18px;margin:0;">
+          <li>Listá todas las acciones posibles para tu objetivo.</li>
+          <li>Identificá cuáles 2-3 tendrán el mayor impacto.</li>
+          <li>Enfocá el 80% de tu energía en esas acciones clave.</li>
+          <li>Revisá semanalmente si seguís en las acciones correctas.</li>
+        </ul>
+      </div>
+    </div>
+    <div style="margin-top:14px;padding:12px 16px;background:var(--primary-light,#f0fdfa);
+                border-radius:10px;font-size:.83rem;color:var(--primary);font-weight:600;
+                border:1px solid var(--primary-muted,rgba(13,148,136,.15));">
+      💡 <strong>Consejo FamilyApp:</strong> Mirá tus objetivos activos y preguntate:
+      ¿cuál avanzaría MÁS si le dedico 1 hora hoy? Ese es tu 20% clave. Priorizalo.
+    </div>
+  </div>
+</div>
+
+{# ── FORM CREAR ── #}
+<div id="form-nuevo" style="display:none;margin-bottom:20px;">
+<div class="card">
+  <div class="card-header"><strong>Nuevo objetivo</strong></div>
+  <div class="card-body">
+  <form method="POST" action="/objetivos/crear">
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+      <div class="form-group" style="grid-column:1/-1;">
+        <label class="form-label">Título *</label>
+        <input type="text" name="titulo" class="form-control" required placeholder="Ej: Ahorrar para las vacaciones">
+      </div>
+      <div class="form-group" style="grid-column:1/-1;">
+        <label class="form-label">Descripción</label>
+        <textarea name="descripcion" class="form-control" rows="2" placeholder="Detalle del objetivo..."></textarea>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Categoría</label>
+        <select name="categoria" class="form-control">
+          <option value="ahorro">💰 Ahorro</option>
+          <option value="salud">❤️ Salud</option>
+          <option value="educacion">📚 Educación</option>
+          <option value="hogar">🏠 Hogar</option>
+          <option value="viaje">✈️ Viaje</option>
+          <option value="general" selected>🎯 General</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Responsable</label>
+        <select name="usuario_id" class="form-control">
+          <option value="">Toda la familia</option>
+          {% for m in miembros %}<option value="{{ m.id }}">{{ m.nombre }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Fecha inicio</label>
+        <input type="date" name="fecha_inicio" class="form-control" value="{{ hoy }}">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Fecha límite</label>
+        <input type="date" name="fecha_limite" class="form-control">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Meta (número, opcional)</label>
+        <input type="number" name="meta_valor" class="form-control" step="0.01" min="0" placeholder="0">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Unidad (ej: $, km, libros)</label>
+        <input type="text" name="unidad" class="form-control" placeholder="$">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Color</label>
+        <input type="color" name="color" value="#4361ee" style="height:38px;width:100%;border-radius:var(--radius-sm);border:1.5px solid var(--cream-dark);cursor:pointer;">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Ícono</label>
+        <select name="icono" class="form-control">
+          <option>🎯</option><option>💰</option><option>❤️</option>
+          <option>📚</option><option>🏠</option><option>✈️</option>
+          <option>🏋️</option><option>🌱</option><option>⭐</option><option>🚗</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-group" style="margin-top:4px;">
+      <label class="form-label">Hitos / pasos (uno por línea, opcional)</label>
+      <div id="hitos-container">
+        <input type="text" name="hito[]" class="form-control" style="margin-bottom:6px;" placeholder="Ej: Abrir cuenta de ahorro">
+        <input type="text" name="hito[]" class="form-control" style="margin-bottom:6px;" placeholder="Ej: Depositar $500 este mes">
+      </div>
+      <button type="button" onclick="agregarHito()" class="btn btn-ghost" style="font-size:.78rem;margin-top:4px;">+ Agregar hito</button>
+    </div>
+    <div style="display:flex;gap:8px;margin-top:12px;">
+      <button type="submit" class="btn btn-primary">Guardar objetivo</button>
+      <button type="button" onclick="toggleForm()" class="btn btn-ghost">Cancelar</button>
+    </div>
+  </form>
+  </div>
+</div>
+</div>
+
+{# ── FILTROS ── #}
+<div style="display:flex;gap:6px;margin-bottom:16px;flex-wrap:wrap;">
+  <a href="/objetivos?filtro=activo" class="btn {% if filtro=='activo' %}btn-primary{% else %}btn-ghost{% endif %}" style="font-size:.82rem;">🔵 Activos</a>
+  <a href="/objetivos?filtro=completado" class="btn {% if filtro=='completado' %}btn-primary{% else %}btn-ghost{% endif %}" style="font-size:.82rem;">✅ Completados</a>
+  <a href="/objetivos?filtro=todos" class="btn {% if filtro=='todos' %}btn-primary{% else %}btn-ghost{% endif %}" style="font-size:.82rem;">📋 Todos</a>
+</div>
+
+{# ── LISTA DE OBJETIVOS ── #}
+{% if objetivos %}
+<div class="cards-grid" style="grid-template-columns:repeat(auto-fill,minmax(300px,1fr));">
+  {% for obj in objetivos %}
+  {% set completado = obj.estado == 'completado' %}
+  <div class="card" style="border-top:4px solid {{ obj.color or '#4361ee' }};{% if completado %}opacity:.8;{% endif %}">
+    <div class="card-header" style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;">
+      <div style="display:flex;align-items:center;gap:8px;">
+        <span style="font-size:1.4rem;">{{ obj.icono or '🎯' }}</span>
+        <div>
+          <div style="font-weight:700;font-size:.92rem;">{{ obj.titulo }}</div>
+          <div style="font-size:.74rem;color:var(--gray);">
+            {{ obj.categoria | capitalize }}
+            {% if obj.nombre_usuario %} · {{ obj.nombre_usuario }}{% endif %}
+          </div>
+        </div>
+      </div>
+      {% if completado %}
+      <span class="badge badge-green" style="flex-shrink:0;">✔ Listo</span>
+      {% endif %}
+    </div>
+
+    <div class="card-body" style="display:flex;flex-direction:column;gap:10px;">
+      {% if obj.descripcion %}
+      <div style="font-size:.82rem;color:var(--gray);">{{ obj.descripcion }}</div>
+      {% endif %}
+
+      {# BARRA DE PROGRESO #}
+      <div>
+        <div style="display:flex;justify-content:space-between;font-size:.76rem;margin-bottom:4px;">
+          <span style="color:var(--gray);">Progreso</span>
+          <span style="font-weight:700;color:{{ obj.color or '#4361ee' }};">
+            {% if obj.meta_valor and obj.meta_valor > 0 %}
+              {{ obj.progreso | int }} / {{ obj.meta_valor | int }} {{ obj.unidad }}
+            {% else %}
+              {{ obj.pct }}%
+            {% endif %}
+          </span>
+        </div>
+        <div style="background:var(--cream);border-radius:20px;height:10px;overflow:hidden;">
+          <div style="background:{{ obj.color or '#4361ee' }};height:100%;border-radius:20px;
+                      width:{{ obj.pct }}%;transition:width .4s ease;min-width:{% if obj.pct > 0 %}4px{% else %}0{% endif %};"></div>
+        </div>
+      </div>
+
+      {# FECHAS — inicio → límite con indicador visual #}
+      {% if obj.fecha_inicio or obj.fecha_limite %}
+      <div style="margin-top:4px;padding:8px 10px;background:var(--cream);border-radius:8px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;font-size:.72rem;margin-bottom:{% if obj.fecha_limite %}5px{% else %}0{% endif %};">
+          <span style="color:var(--text-secondary);">
+            📅 <strong>{{ obj.fecha_inicio or '—' }}</strong>
+          </span>
+          {% if obj.fecha_limite %}
+          {% set es_vencido = obj.fecha_limite < hoy %}
+          <span style="font-weight:600;color:{{ '#e74c3c' if es_vencido else 'var(--terra)' }};">
+            🏁 {{ obj.fecha_limite }}{% if es_vencido %} ⚠️{% endif %}
+          </span>
+          {% endif %}
+        </div>
+        {% if obj.fecha_inicio and obj.fecha_limite %}
+        {# Barra temporal: qué porcentaje del tiempo total ha transcurrido #}
+        {% set total_dias = 1 %}
+        {% set dias_trans = 0 %}
+        <div style="height:3px;background:var(--cream-dark);border-radius:2px;overflow:hidden;">
+          <div style="height:100%;width:{{ obj.pct }}%;background:{{ obj.color or '#4361ee' }};border-radius:2px;"></div>
+        </div>
+        {% endif %}
+      </div>
+      {% endif %}
+
+      {# HITOS #}
+      {% if obj.hitos %}
+      <div>
+        <div style="font-size:.74rem;color:var(--gray);margin-bottom:4px;font-weight:600;">HITOS</div>
+        {% for hito in obj.hitos %}
+        <form method="POST" action="/objetivos/hito/{{ hito.id }}/toggle" style="margin:0;">
+          <label style="display:flex;align-items:center;gap:8px;cursor:pointer;padding:4px 0;font-size:.82rem;
+                         {% if hito.completado %}text-decoration:line-through;color:var(--gray);{% endif %}">
+            <input type="checkbox" {% if hito.completado %}checked{% endif %}
+                   onchange="this.form.submit()" style="cursor:pointer;accent-color:{{ obj.color or '#4361ee' }};">
+            {{ hito.titulo }}
+          </label>
+        </form>
+        {% endfor %}
+      </div>
+      {% endif %}
+
+      {# ACTUALIZAR PROGRESO (si tiene meta numérica y no está completado) #}
+      {% if obj.meta_valor and obj.meta_valor > 0 and not completado %}
+      <form method="POST" action="/objetivos/progreso/{{ obj.id }}" style="display:flex;gap:6px;align-items:center;">
+        <input type="number" name="progreso" value="{{ obj.progreso | int }}"
+               min="0" max="{{ obj.meta_valor }}" step="0.01"
+               class="form-control" style="height:32px;font-size:.82rem;flex:1;">
+        <span style="font-size:.78rem;color:var(--gray);white-space:nowrap;">{{ obj.unidad }}</span>
+        <button class="btn btn-outline btn-sm" style="white-space:nowrap;">💾 Guardar</button>
+      </form>
+      {% endif %}
+    </div>
+
+    {# PIE #}
+    <div class="card-footer" style="display:flex;gap:6px;justify-content:flex-end;">
+      {% if not completado %}
+      <form method="POST" action="/objetivos/completar/{{ obj.id }}"
+            onsubmit="return confirm('¿Marcar como completado?')">
+        <button class="btn btn-sm" style="background:var(--green-pale);color:var(--green);font-size:.76rem;">✅ Completar</button>
+      </form>
+      {% endif %}
+      {% if usuario_logueado.es_admin %}
+      <form method="POST" action="/objetivos/eliminar/{{ obj.id }}"
+            onsubmit="return confirm('¿Eliminar objetivo?')">
+        <button class="btn btn-sm" style="background:#fff0f0;color:#c0392b;font-size:.76rem;">🗑️</button>
+      </form>
+      {% endif %}
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+{% else %}
+<div class="alert-empty" style="text-align:center;padding:40px;">
+  <span style="font-size:2.5rem;">🎯</span><br>
+  <strong style="font-size:1rem;">Sin objetivos {% if filtro != 'todos' %}{{ filtro }}s{% endif %}</strong><br>
+  <span style="color:var(--gray);font-size:.85rem;">¡Creá tu primer objetivo con el botón de arriba!</span>
+</div>
+{% endif %}
+
+</div>{# /panel-obj #}
+
+{# ════════ TAB: POMODORO ════════ #}
+<div id="panel-pomo" style="display:none;">
+
+  {# ── Descripción ── #}
+  <div class="card" style="margin-bottom:20px;border-left:4px solid #e53935;">
+    <div class="card-body" style="display:flex;gap:16px;flex-wrap:wrap;align-items:flex-start;">
+      <div style="flex:1;min-width:220px;">
+        <div style="font-weight:700;font-size:.95rem;margin-bottom:6px;">🍅 Técnica Pomodoro</div>
+        <p style="font-size:.85rem;color:var(--text-secondary);line-height:1.6;margin:0;">
+          Divide el trabajo en bloques de <strong>25 minutos</strong> separados por pausas de <strong>5 min</strong>.
+          Cada 4 pomodoros tomás una pausa larga de <strong>15–30 min</strong>.
+          Mejora la concentración y vence la procrastinación.
+        </p>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:6px;font-size:.82rem;min-width:170px;">
+        <div style="display:flex;align-items:center;gap:8px;padding:7px 12px;background:var(--cream);border-radius:8px;">
+          <span>🟢</span><div><strong>25 min</strong> — Trabajo concentrado</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;padding:7px 12px;background:var(--cream);border-radius:8px;">
+          <span>🔵</span><div><strong>5 min</strong> — Pausa corta</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;padding:7px 12px;background:var(--cream);border-radius:8px;">
+          <span>🟣</span><div><strong>15-30 min</strong> — Pausa larga</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  {# ── Timer ── #}
+  <div class="card" style="margin-bottom:20px;max-width:400px;margin-left:auto;margin-right:auto;">
+    <div class="card-body" style="text-align:center;padding:28px 24px;">
+
+      {# Selector de modo #}
+      <div style="display:flex;gap:6px;justify-content:center;margin-bottom:20px;" id="modo-btns">
+        <button onclick="setModo('trabajo',25)" id="btn-trabajo"
+          style="padding:7px 16px;border-radius:20px;border:2px solid #e53935;
+                 background:#e53935;color:#fff;font-size:.8rem;font-weight:700;cursor:pointer;">
+          🍅 Trabajo (25)
+        </button>
+        <button onclick="setModo('pausa_corta',5)" id="btn-pausa-corta"
+          style="padding:7px 14px;border-radius:20px;border:2px solid var(--border);
+                 background:var(--white);color:var(--text);font-size:.8rem;font-weight:700;cursor:pointer;">
+          ☕ Pausa (5)
+        </button>
+        <button onclick="setModo('pausa_larga',20)" id="btn-pausa-larga"
+          style="padding:7px 14px;border-radius:20px;border:2px solid var(--border);
+                 background:var(--white);color:var(--text);font-size:.8rem;font-weight:700;cursor:pointer;">
+          😴 Larga (20)
+        </button>
+      </div>
+
+      {# Círculo del timer #}
+      <div style="position:relative;width:200px;height:200px;margin:0 auto 20px;">
+        <svg width="200" height="200" style="transform:rotate(-90deg);">
+          <circle cx="100" cy="100" r="88" fill="none" stroke="var(--cream-dark)" stroke-width="10"/>
+          <circle id="pomo-ring" cx="100" cy="100" r="88" fill="none"
+                  stroke="#e53935" stroke-width="10"
+                  stroke-dasharray="553" stroke-dashoffset="0"
+                  style="transition:stroke-dashoffset 1s linear;"/>
+        </svg>
+        <div style="position:absolute;inset:0;display:flex;flex-direction:column;
+                    align-items:center;justify-content:center;">
+          <div id="pomo-time" style="font-size:2.6rem;font-weight:800;font-family:monospace;
+                                      color:var(--dark);letter-spacing:-1px;">25:00</div>
+          <div id="pomo-modo-label" style="font-size:.75rem;color:var(--gray);font-weight:600;text-transform:uppercase;">Trabajo</div>
+        </div>
+      </div>
+
+      {# Controles #}
+      <div style="display:flex;gap:10px;justify-content:center;margin-bottom:16px;">
+        <button id="pomo-btn-start" onclick="pomoStart()"
+          style="padding:11px 32px;border-radius:10px;border:none;
+                 background:#e53935;color:#fff;font-size:.95rem;font-weight:700;cursor:pointer;
+                 box-shadow:0 3px 10px rgba(229,57,53,.3);transition:all .15s;">
+          ▶ Iniciar
+        </button>
+        <button onclick="pomoReset()"
+          style="padding:11px 18px;border-radius:10px;border:1.5px solid var(--border);
+                 background:var(--white);color:var(--gray);font-size:.95rem;cursor:pointer;">
+          ↺
+        </button>
+      </div>
+
+      {# Contador de ciclos #}
+      <div id="pomo-ciclos" style="font-size:.82rem;color:var(--gray);">
+        Ciclos hoy: <strong id="ciclos-num">0</strong> 🍅
+      </div>
+    </div>
+  </div>
+
+  {# ── Stats & historial del usuario ── #}
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;max-width:600px;margin:0 auto 20px;">
+    <div class="card">
+      <div class="card-body" style="text-align:center;padding:16px;">
+        <div style="font-size:1.6rem;font-weight:800;color:#e53935;" id="pomo-stat-total">
+          {{ pomo_stats.total if pomo_stats else 0 }}
+        </div>
+        <div style="font-size:.75rem;color:var(--gray);text-transform:uppercase;letter-spacing:.5px;">
+          Pomodoros completados
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-body" style="text-align:center;padding:16px;">
+        <div style="font-size:1.6rem;font-weight:800;color:var(--primary);" id="pomo-stat-min">
+          {{ pomo_stats.minutos if pomo_stats else 0 }}
+        </div>
+        <div style="font-size:.75rem;color:var(--gray);text-transform:uppercase;letter-spacing:.5px;">
+          Minutos de foco
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>{# /panel-pomo #}
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function toggleForm() {
+  var f = document.getElementById('form-nuevo');
+  f.style.display = f.style.display === 'none' ? 'block' : 'none';
+}
+function agregarHito() {
+  var c = document.getElementById('hitos-container');
+  var inp = document.createElement('input');
+  inp.type = 'text'; inp.name = 'hito[]';
+  inp.className = 'form-control';
+  inp.style.marginBottom = '6px';
+  inp.placeholder = 'Nuevo hito...';
+  c.appendChild(inp);
+  inp.focus();
+}
+
+// ── TABS ──────────────────────────────────────────
+function setTab(tab) {
+  var isObj = tab === 'obj';
+  document.getElementById('panel-obj').style.display  = isObj ? 'block' : 'none';
+  document.getElementById('panel-pomo').style.display = isObj ? 'none'  : 'block';
+  var btnObj  = document.getElementById('tab-btn-obj');
+  var btnPomo = document.getElementById('tab-btn-pomo');
+  btnObj.style.background   = isObj ? 'var(--white)' : 'transparent';
+  btnObj.style.color        = isObj ? 'var(--dark)'  : 'var(--gray)';
+  btnObj.style.boxShadow    = isObj ? 'var(--shadow)' : 'none';
+  btnPomo.style.background  = isObj ? 'transparent' : 'var(--white)';
+  btnPomo.style.color       = isObj ? 'var(--gray)'  : 'var(--dark)';
+  btnPomo.style.boxShadow   = isObj ? 'none' : 'var(--shadow)';
+  if (!isObj && !pomoTimer) pomoReset();
+}
+
+// ── POMODORO TIMER ────────────────────────────────
+var CIRCUMFERENCE = 2 * Math.PI * 88;  // 553
+var pomoTimer     = null;
+var pomoSeconds   = 25 * 60;
+var pomoTotal     = 25 * 60;
+var pomoModo      = 'trabajo';
+var pomoCiclos    = 0;
+var pomoRunning   = false;
+
+function setModo(modo, minutos) {
+  if (pomoRunning) return;
+  pomoModo    = modo;
+  pomoTotal   = minutos * 60;
+  pomoSeconds = pomoTotal;
+  updateDisplay();
+  var colors  = { trabajo:'#e53935', pausa_corta:'#1976d2', pausa_larga:'#7b1fa2' };
+  document.getElementById('pomo-ring').style.stroke = colors[modo] || '#e53935';
+  document.querySelectorAll('#modo-btns button').forEach(function(b) {
+    b.style.background = 'var(--white)'; b.style.color = 'var(--text)';
+    b.style.borderColor = 'var(--border)';
+  });
+  var c = colors[modo] || '#e53935';
+  var btn = document.getElementById('btn-' + modo.replace('_','-'));
+  if (btn) { btn.style.background = c; btn.style.color = '#fff'; btn.style.borderColor = c; }
+  var labels = { trabajo:'Trabajo', pausa_corta:'Pausa corta', pausa_larga:'Pausa larga' };
+  document.getElementById('pomo-modo-label').textContent = labels[modo] || modo;
+}
+
+function updateDisplay() {
+  var m = Math.floor(pomoSeconds / 60);
+  var s = pomoSeconds % 60;
+  document.getElementById('pomo-time').textContent =
+    (m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + s;
+  var pct    = pomoTotal > 0 ? pomoSeconds / pomoTotal : 1;
+  var offset = CIRCUMFERENCE * (1 - pct);
+  document.getElementById('pomo-ring').style.strokeDashoffset = offset;
+}
+
+function pomoStart() {
+  if (pomoRunning) {
+    clearInterval(pomoTimer); pomoRunning = false;
+    document.getElementById('pomo-btn-start').textContent = '▶ Continuar';
+    return;
+  }
+  pomoRunning = true;
+  document.getElementById('pomo-btn-start').textContent = '⏸ Pausar';
+  pomoTimer = setInterval(function() {
+    pomoSeconds--;
+    updateDisplay();
+    if (pomoSeconds <= 0) {
+      clearInterval(pomoTimer); pomoRunning = false;
+      document.getElementById('pomo-btn-start').textContent = '▶ Iniciar';
+      if (pomoModo === 'trabajo') {
+        pomoCiclos++;
+        document.getElementById('ciclos-num').textContent = pomoCiclos;
+        // Registrar sesión
+        fetch('/objetivos/pomodoro/registrar', {
+          method: 'POST',
+          headers: {'Content-Type':'application/json'},
+          body: JSON.stringify({ tipo: pomoModo, duracion: Math.floor(pomoTotal/60), completado: true })
+        }).then(function(r){ return r.json(); }).then(function(d) {
+          if (d.ok) {
+            var el = document.getElementById('pomo-stat-total');
+            if (el) el.textContent = parseInt(el.textContent || '0') + 1;
+            var em = document.getElementById('pomo-stat-min');
+            if (em) em.textContent = parseInt(em.textContent || '0') + Math.floor(pomoTotal/60);
+          }
+        }).catch(function(){});
+      }
+      // Sonido de alarma visual
+      document.getElementById('pomo-time').style.color = '#e53935';
+      setTimeout(function() {
+        document.getElementById('pomo-time').style.color = 'var(--dark)';
+      }, 2000);
+      alert(pomoModo === 'trabajo' ? '🍅 ¡Pomodoro completado! Tomá un descanso.' : '⏰ ¡Fin del descanso! A trabajar.');
+      // Auto-sugerir siguiente modo
+      if (pomoModo === 'trabajo') {
+        setModo(pomoCiclos % 4 === 0 ? 'pausa_larga' : 'pausa_corta', pomoCiclos % 4 === 0 ? 20 : 5);
+      } else {
+        setModo('trabajo', 25);
+      }
+    }
+  }, 1000);
+}
+
+function pomoReset() {
+  clearInterval(pomoTimer); pomoRunning = false;
+  pomoSeconds = pomoTotal;
+  updateDisplay();
+  document.getElementById('pomo-btn-start').textContent = '▶ Iniciar';
+}
+</script>
+{% endblock %}

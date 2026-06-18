@@ -1,0 +1,154 @@
+{% extends 'sistema/base.html' %}
+{% block titulo %}Salud de {{ nombre }} — FamilyApp{% endblock %}
+{% block titulo_pagina %}Salud{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="page-title">
+    ❤️ Salud — {{ nombre }}
+    <small>Historial médico familiar</small>
+  </div>
+  <a href="/salud" class="btn btn-outline">← Volver</a>
+</div>
+
+<!-- ── Turnos ── -->
+<details open style="margin-bottom:16px;">
+  <summary style="cursor:pointer;font-weight:700;padding:12px 16px;background:var(--white);border:1.5px solid var(--cream-dark);border-radius:var(--radius);list-style:none;">
+    📅 Turnos médicos
+  </summary>
+  <div style="background:var(--white);border:1.5px solid var(--cream-dark);border-top:none;border-radius:0 0 var(--radius) var(--radius);padding:16px 18px;">
+    <form method="POST" action="/salud/{{ nombre }}/turnos" style="margin-bottom:16px;">
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Fecha</label><input type="date" name="fecha" class="form-control" required></div>
+        <div class="form-group"><label class="form-label">Hora <small style="color:var(--gray)">(opcional)</small></label><input type="time" name="hora" class="form-control"></div>
+        <div class="form-group"><label class="form-label">Especialidad</label><input type="text" name="especialidad" class="form-control" required placeholder="Ej: Clínica general"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Profesional</label><input type="text" name="profesional" class="form-control" placeholder="Nombre del médico"></div>
+        <div class="form-group"><label class="form-label">Lugar</label><input type="text" name="lugar" class="form-control" placeholder="Hospital o consultorio"></div>
+      </div>
+      <button type="submit" class="btn btn-primary btn-sm">Registrar turno</button>
+    </form>
+
+    {% if turnos %}
+    <div class="table-wrapper">
+      <table>
+        <thead><tr><th>Fecha</th><th>Hora</th><th>Especialidad</th><th>Profesional</th><th>Lugar</th><th></th></tr></thead>
+        <tbody>
+          {% for t in turnos %}
+          <tr>
+            <td>{{ t[0] }}</td>
+            <td>{{ t[1] or '—' }}</td>
+            <td>{{ t[2] }}</td>
+            <td>{{ t[3] or '—' }}</td>
+            <td>{{ t[4] or '—' }}</td>
+            <td><span title="Sincronizado al calendario" style="font-size:.8rem;">📅</span></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <p style="font-size:.83rem;color:var(--gray);">No hay turnos registrados.</p>
+    {% endif %}
+  </div>
+</details>
+
+<!-- ── Diagnósticos ── -->
+<details style="margin-bottom:16px;">
+  <summary style="cursor:pointer;font-weight:700;padding:12px 16px;background:var(--white);border:1.5px solid var(--cream-dark);border-radius:var(--radius);list-style:none;">
+    🩺 Diagnósticos
+  </summary>
+  <div style="background:var(--white);border:1.5px solid var(--cream-dark);border-top:none;border-radius:0 0 var(--radius) var(--radius);padding:16px 18px;">
+    <form method="POST" action="/salud/{{ nombre }}/diagnostico" style="margin-bottom:16px;">
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Fecha</label><input type="date" name="fecha" class="form-control" required></div>
+        <div class="form-group"><label class="form-label">Diagnóstico</label><input type="text" name="diagnostico" class="form-control" required></div>
+      </div>
+      <div class="form-group"><label class="form-label">Observaciones</label><input type="text" name="observaciones" class="form-control"></div>
+      <button type="submit" class="btn btn-primary btn-sm">Agregar diagnóstico</button>
+    </form>
+
+    {% if diagnosticos %}
+    <div class="table-wrapper">
+      <table>
+        <thead><tr><th>Fecha</th><th>Diagnóstico</th><th>Observaciones</th></tr></thead>
+        <tbody>
+          {% for d in diagnosticos %}
+          <tr><td>{{ d[0] }}</td><td>{{ d[1] }}</td><td style="color:var(--gray);">{{ d[2] or '—' }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <p style="font-size:.83rem;color:var(--gray);">No hay diagnósticos registrados.</p>
+    {% endif %}
+  </div>
+</details>
+
+<!-- ── Medicación ── -->
+<details style="margin-bottom:16px;">
+  <summary style="cursor:pointer;font-weight:700;padding:12px 16px;background:var(--white);border:1.5px solid var(--cream-dark);border-radius:var(--radius);list-style:none;">
+    💊 Medicación
+  </summary>
+  <div style="background:var(--white);border:1.5px solid var(--cream-dark);border-top:none;border-radius:0 0 var(--radius) var(--radius);padding:16px 18px;">
+    <form method="POST" action="/salud/{{ nombre }}/medicacion" style="margin-bottom:16px;">
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Medicamento</label><input type="text" name="medicamento" class="form-control" required placeholder="Nombre"></div>
+        <div class="form-group"><label class="form-label">Dosis</label><input type="text" name="dosis" class="form-control" placeholder="Ej: 500mg"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Horarios</label><input type="text" name="horarios" class="form-control" placeholder="Ej: 08:00 y 20:00"></div>
+        <div class="form-group"><label class="form-label">Duración</label><input type="text" name="duracion" class="form-control" placeholder="Ej: 7 días"></div>
+      </div>
+      <button type="submit" class="btn btn-primary btn-sm">Registrar medicamento</button>
+    </form>
+
+    {% if medicamentos %}
+    <div class="table-wrapper">
+      <table>
+        <thead><tr><th>Medicamento</th><th>Dosis</th><th>Horarios</th><th>Duración</th></tr></thead>
+        <tbody>
+          {% for m in medicamentos %}
+          <tr><td><strong>{{ m[0] }}</strong></td><td>{{ m[1] or '—' }}</td><td>{{ m[2] or '—' }}</td><td>{{ m[3] or '—' }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <p style="font-size:.83rem;color:var(--gray);">No hay medicamentos registrados.</p>
+    {% endif %}
+  </div>
+</details>
+
+<!-- ── Archivos ── -->
+<details style="margin-bottom:16px;">
+  <summary style="cursor:pointer;font-weight:700;padding:12px 16px;background:var(--white);border:1.5px solid var(--cream-dark);border-radius:var(--radius);list-style:none;">
+    📎 Archivos médicos
+  </summary>
+  <div style="background:var(--white);border:1.5px solid var(--cream-dark);border-top:none;border-radius:0 0 var(--radius) var(--radius);padding:16px 18px;">
+    <form method="POST" action="/salud/{{ nombre }}/archivo" enctype="multipart/form-data" style="margin-bottom:16px;">
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Archivo</label><input type="file" name="archivo" class="form-control" required></div>
+        <div class="form-group"><label class="form-label">Fecha</label><input type="date" name="fecha" class="form-control"></div>
+      </div>
+      <div class="form-group"><label class="form-label">Descripción</label><input type="text" name="descripcion" class="form-control" placeholder="Ej: Análisis de sangre"></div>
+      <button type="submit" class="btn btn-primary btn-sm">Subir archivo</button>
+    </form>
+
+    {% if archivos %}
+    <div style="display:flex;flex-direction:column;gap:6px;">
+      {% for a in archivos %}
+      <div style="display:flex;align-items:center;justify-content:space-between;padding:9px 14px;background:var(--cream);border-radius:var(--radius-sm);font-size:.85rem;">
+        <span>📄 {{ a.descripcion or 'Archivo' }} <span style="color:var(--gray);">· {{ a.fecha or '' }}</span></span>
+        <a href="{{ a.url }}" target="_blank" class="btn btn-outline btn-sm">Ver</a>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <p style="font-size:.83rem;color:var(--gray);">No hay archivos subidos.</p>
+    {% endif %}
+  </div>
+</details>
+
+{% endblock %}
