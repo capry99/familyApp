@@ -46,6 +46,71 @@ def conectar():
         pass
     return conn
 
+def migrar_usuarios_unique_por_familia():
+    """
+    Corrige un bug de versiones anteriores: la columna usuarios.nombre tenía
+    UNIQUE a nivel global, lo que impedía que dos familias distintas tuvieran
+    un usuario con el mismo nombre (ej: "Juan" en la familia A y "Juan" en la
+    familia B). Esta migración recrea la tabla con UNIQUE(nombre, familia_id),
+    que es lo correcto: el nombre debe ser único DENTRO de cada familia, no
+    entre todas las familias.
+    """
+    if not os.path.exists(DB_PATH):
+        return
+
+    conn   = conectar()
+    cursor = conn.cursor()
+    try:
+        cursor.execute("SELECT sql FROM sqlite_master WHERE type='table' AND name='usuarios'")
+        fila = cursor.fetchone()
+        if not fila:
+            return
+
+        sql_actual = fila['sql'] or ''
+        # Si ya no tiene "nombre TEXT NOT NULL UNIQUE" global, ya está migrada.
+        if 'nombre TEXT NOT NULL UNIQUE' not in sql_actual:
+            return
+
+        print("🔧 Migrando tabla 'usuarios': permitiendo nombres repetidos entre familias distintas...")
+
+        cursor.execute("PRAGMA foreign_keys=OFF")
+        cursor.execute("ALTER TABLE usuarios RENAME TO usuarios_old_migracion")
+
+        cursor.execute('''
+            CREATE TABLE usuarios (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                nombre TEXT NOT NULL,
+                clave TEXT,
+                nacimiento TEXT,
+                parentesco TEXT,
+                rol TEXT,
+                es_admin INTEGER DEFAULT 0,
+                perfil TEXT,
+                edad INTEGER,
+                familia_id INTEGER,
+                activo INTEGER DEFAULT 1,
+                UNIQUE(nombre, familia_id)
+            );
+        ''')
+
+        cursor.execute('''
+            INSERT INTO usuarios
+                (id, nombre, clave, nacimiento, parentesco, rol, es_admin, perfil, edad, familia_id, activo)
+            SELECT id, nombre, clave, nacimiento, parentesco, rol, es_admin, perfil, edad, familia_id, activo
+            FROM usuarios_old_migracion
+        ''')
+
+        cursor.execute("DROP TABLE usuarios_old_migracion")
+        cursor.execute("PRAGMA foreign_keys=ON")
+        conn.commit()
+        print("✅ Migración de 'usuarios' completada.")
+    except Exception as e:
+        conn.rollback()
+        print(f"⚠️ No se pudo migrar la tabla usuarios: {e}")
+    finally:
+        conn.close()
+
+
 def crear_tablas():
     conn    = conectar()
     cursor  = conn.cursor()
@@ -62,7 +127,7 @@ def crear_tablas():
     cursor.execute('''
         CREATE TABLE IF NOT EXISTS usuarios (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
-            nombre TEXT NOT NULL UNIQUE,
+            nombre TEXT NOT NULL,
             clave TEXT,
             nacimiento TEXT,
             parentesco TEXT,
@@ -71,7 +136,8 @@ def crear_tablas():
             perfil TEXT,
             edad INTEGER,
             familia_id INTEGER,
-            activo INTEGER DEFAULT 1
+            activo INTEGER DEFAULT 1,
+            UNIQUE(nombre, familia_id)
         );
     ''')
 

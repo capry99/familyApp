@@ -2,7 +2,7 @@ import os
 from flask import Flask, session
 
 # 🔧 Funciones de inicialización de la base de datos
-from db import verificar_bd, crear_tablas, crear_tablas_nuevas, crear_tablas_nuevas_v2
+from db import verificar_bd, crear_tablas, crear_tablas_nuevas, crear_tablas_nuevas_v2, migrar_usuarios_unique_por_familia
 
 # 🚀 Inicialización de la App
 app = Flask(__name__)
@@ -18,6 +18,7 @@ try:
     crear_tablas()
     crear_tablas_nuevas()
     crear_tablas_nuevas_v2()
+    migrar_usuarios_unique_por_familia()
     print("Base de datos lista.")
 except Exception as e:
     print(f"Error crítico durante la inicialización de la BD: {e}")
