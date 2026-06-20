@@ -102,121 +102,94 @@ def login():
 
 @sistema_bp.route('/registro', methods=['GET', 'POST'])
 def registro():
-    """Crea una nueva familia y su primer usuario administrador."""
+    """Crea una nueva familia y su primer usuario administrador,
+    o agrega un integrante nuevo a una familia ya existente."""
     if session.get('usuario_logueado'):
         return redirect('/usuarios')
 
-    if request.method == 'POST':
-        from werkzeug.security import generate_password_hash
-        familia_nombre = request.form.get('familia_nombre', '').strip()
-        nombre         = request.form.get('nombre', '').strip()
-        clave          = request.form.get('clave', '')
-        clave2         = request.form.get('clave2', '')
-        nacimiento     = request.form.get('nacimiento', '')
-        parentesco     = request.form.get('parentesco', 'Padre')
+    if request.method != 'POST':
+        return render_template('registro.html')
 
-        if not familia_nombre or not nombre or not clave or not nacimiento:
-            return render_template('registro.html',
-                error="⚠️ Completá todos los campos",
-                familia_nombre=familia_nombre, nombre=nombre)
+    from werkzeug.security import generate_password_hash
+    familia_nombre = request.form.get('familia_nombre', '').strip()
+    nombre         = request.form.get('nombre', '').strip()
+    clave          = request.form.get('clave', '')
+    clave2         = request.form.get('clave2', '')
+    nacimiento     = request.form.get('nacimiento', '')
+    parentesco     = request.form.get('parentesco', 'Padre')
 
-        if clave != clave2:
-            return render_template('registro.html',
-                error="❌ Las contraseñas no coinciden",
-                familia_nombre=familia_nombre, nombre=nombre)
+    if not familia_nombre or not nombre or not clave or not nacimiento:
+        return render_template('registro.html',
+            error="⚠️ Completá todos los campos",
+            familia_nombre=familia_nombre, nombre=nombre)
 
-        if len(clave) < 4:
-            return render_template('registro.html',
-                error="❌ La contraseña debe tener al menos 4 caracteres",
-                familia_nombre=familia_nombre, nombre=nombre)
+    if clave != clave2:
+        return render_template('registro.html',
+            error="❌ Las contraseñas no coinciden",
+            familia_nombre=familia_nombre, nombre=nombre)
 
-        conn   = conectar()
-        cursor = conn.cursor()
+    if len(clave) < 4:
+        return render_template('registro.html',
+            error="❌ La contraseña debe tener al menos 4 caracteres",
+            familia_nombre=familia_nombre, nombre=nombre)
 
+    conn   = conectar()
+    cursor = conn.cursor()
 
-        # Verificar que la familia no exista
+    try:
+        # ¿La familia ya existe? Si sí, este registro agrega un integrante nuevo.
         cursor.execute("SELECT id FROM familias WHERE nombre=?", (familia_nombre,))
+        familia_existente = cursor.fetchone()
+
+        if familia_existente:
+            familia_id = familia_existente['id']
+        else:
+            cursor.execute("INSERT INTO familias (nombre) VALUES (?)", (familia_nombre,))
+            familia_id = cursor.lastrowid
+
+        # El nombre de usuario debe ser único DENTRO de esa familia
+        cursor.execute(
+            "SELECT id FROM usuarios WHERE nombre=? AND familia_id=?",
+            (nombre, familia_id)
+        )
         if cursor.fetchone():
-            conn.close()
+            conn.rollback()
             return render_template('registro.html',
-                error=f"❌ Ya existe una familia llamada '{familia_nombre}'. Elegí otro nombre.",
+                error=f"❌ Ya existe un usuario llamado '{nombre}' en la familia '{familia_nombre}'. Elegí otro nombre.",
                 familia_nombre=familia_nombre, nombre=nombre)
 
-        # Crear la familia
-        cursor.execute("INSERT INTO familias (nombre) VALUES (?)", (familia_nombre,))
-        familia_id = cursor.lastrowid
+        # El primer usuario de una familia nueva es admin automáticamente
+        cursor.execute("SELECT COUNT(*) AS total FROM usuarios WHERE familia_id=?", (familia_id,))
+        es_primero = cursor.fetchone()['total'] == 0
 
-        # Crear el primer usuario admin
         edad = calcular_edad(nacimiento)
         cursor.execute("""
             INSERT INTO usuarios
                 (nombre, clave, nacimiento, parentesco, edad, perfil, es_admin, familia_id, activo)
-            VALUES (?, ?, ?, ?, ?, 'todos', 1, ?, 1)
-        """, (nombre, generate_password_hash(clave), nacimiento, parentesco, edad, familia_id))
+            VALUES (?, ?, ?, ?, ?, 'todos', ?, ?, 1)
+        """, (nombre, generate_password_hash(clave), nacimiento, parentesco, edad,
+              1 if es_primero else 0, familia_id))
 
         conn.commit()
-        conn.close()
 
-        flash(f"✅ ¡Familia '{familia_nombre}' creada! Ya podés iniciar sesión.")
+        if es_primero:
+            flash(f"✅ ¡Familia '{familia_nombre}' creada! Ya podés iniciar sesión.")
+        else:
+            flash(f"✅ ¡Usuario '{nombre}' agregado a la familia '{familia_nombre}'! Ya podés iniciar sesión.")
         return redirect('/login')
-    try:
-            # Verificar que la familia no exista
-            cursor.execute("SELECT id FROM familias WHERE nombre=?", (familia_nombre,))
-            familia_existente = cursor.fetchone()
-
-            if familia_existente:
-                familia_id = familia_existente['id']
-            else:
-                # Crear la familia si todavía no existe
-                cursor.execute("INSERT INTO familias (nombre) VALUES (?)", (familia_nombre,))
-                familia_id = cursor.lastrowid
-
-            # Verificar que el nombre no esté usado DENTRO de esta misma familia
-            cursor.execute(
-                "SELECT id FROM usuarios WHERE nombre=? AND familia_id=?",
-                (nombre, familia_id)
-            )
-            if cursor.fetchone():
-                conn.rollback()
-                conn.close()
-                return render_template('registro.html',
-                    error=f"❌ Ya existe un usuario llamado '{nombre}' en la familia '{familia_nombre}'. Elegí otro nombre.",
-                    familia_nombre=familia_nombre, nombre=nombre)
-
-            # Crear el usuario (admin si es el primero de la familia, sino usuario normal)
-            cursor.execute("SELECT COUNT(*) AS total FROM usuarios WHERE familia_id=?", (familia_id,))
-            es_primero = cursor.fetchone()['total'] == 0
-
-            edad = calcular_edad(nacimiento)
-            cursor.execute("""
-                INSERT INTO usuarios
-                    (nombre, clave, nacimiento, parentesco, edad, perfil, es_admin, familia_id, activo)
-                VALUES (?, ?, ?, ?, ?, 'todos', ?, ?, 1)
-            """, (nombre, generate_password_hash(clave), nacimiento, parentesco, edad,
-                  1 if es_primero else 0, familia_id))
-
-            conn.commit()
-
-            if es_primero:
-                flash(f"✅ ¡Familia '{familia_nombre}' creada! Ya podés iniciar sesión.")
-            else:
-                flash(f"✅ ¡Usuario '{nombre}' agregado a la familia '{familia_nombre}'! Ya podés iniciar sesión.")
-            return redirect('/login')
 
     except sqlite3.IntegrityError:
-            conn.rollback()
-            return render_template('registro.html',
-                error=f"❌ Ya existe un usuario llamado '{nombre}' en esa familia. Elegí otro nombre.",
-                familia_nombre=familia_nombre, nombre=nombre)
+        conn.rollback()
+        return render_template('registro.html',
+            error=f"❌ Ya existe un usuario llamado '{nombre}' en esa familia. Elegí otro nombre.",
+            familia_nombre=familia_nombre, nombre=nombre)
     except Exception as e:
-            conn.rollback()
-            return render_template('registro.html',
-                error=f"❌ Ocurrió un error al registrar: {e}",
-                familia_nombre=familia_nombre, nombre=nombre)
+        conn.rollback()
+        return render_template('registro.html',
+            error=f"❌ Ocurrió un error al registrar: {e}",
+            familia_nombre=familia_nombre, nombre=nombre)
     finally:
-            conn.close()
-
-    return render_template('registro.html')
+        conn.close()
 
 
 @sistema_bp.route('/logout')
